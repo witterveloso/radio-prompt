@@ -2,6 +2,7 @@ import {
   carregarDados, Programacao, desenharCapa, formatarTempo, segParaHora, horaParaSeg,
   escapar, normalizarGenero, paletaDe, DIA,
 } from "./motor.js";
+import { configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,7 +27,9 @@ const urlsLocais = new Map();
 /* ---------- utilidades ---------- */
 function toast(txt, ms = 2600) {
   const d = document.createElement("div");
-  d.className = "toast"; d.textContent = txt;
+  d.className = "toast";
+  d.setAttribute("role", "status");
+  d.textContent = txt;
   document.body.appendChild(d);
   setTimeout(() => d.remove(), ms);
 }
@@ -293,19 +296,70 @@ function atualizarPendentes() {
     : `<li>Nada pendente. Tudo publicado.</li>`;
 }
 
-function mudou() { atualizarPendentes(); }
+function atualizarMetricas() {
+  $("#totalMusicas").textContent = estado.musicas.length;
+  $("#totalCapas").textContent = estado.musicas.filter((musica) => musica.capa).length;
+  $("#totalVinhetas").textContent = estado.vinhetas.length;
+  $("#totalGrade").textContent = estado.grade.length;
+}
+
+function mudou() {
+  atualizarPendentes();
+  atualizarMetricas();
+}
 
 /* ---------- abas ---------- */
-function irPara(aba) {
-  $$(".aba").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === aba));
-  $$(".painel").forEach((p) => p.classList.toggle("ativo", p.id === `aba-${aba}`));
+const abas = $$(".aba");
+const grupoAbas = $(".abas");
+const layoutCompacto = matchMedia("(max-width: 1050px)");
+function atualizarOrientacao() {
+  grupoAbas.setAttribute("aria-orientation", layoutCompacto.matches ? "horizontal" : "vertical");
+}
+atualizarOrientacao();
+layoutCompacto.addEventListener("change", atualizarOrientacao);
+
+function irPara(aba, focarPainel = false) {
+  const botao = abas.find((b) => b.dataset.aba === aba);
+  const painel = $(`#aba-${aba}`);
+  if (!estado || !botao || !painel) return;
+  for (const b of abas) {
+    const ativo = b === botao;
+    b.classList.toggle("ativa", ativo);
+    b.setAttribute("aria-selected", String(ativo));
+    b.tabIndex = ativo ? 0 : -1;
+  }
+  for (const p of $$(".painel")) {
+    p.classList.toggle("ativo", p === painel);
+    p.hidden = p !== painel;
+  }
+  $("#secaoAtual").textContent = botao.textContent;
+  if (aba === "identidade") renderizarCapas(estado.musicas, urlDe);
   if (aba === "simulador") simular();
   if (aba === "grade") renderizarGrade();
   if (aba === "programas") renderizarProgramas();
   if (aba === "publicar") atualizarPendentes();
+  if (focarPainel) painel.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
-$$(".aba").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.aba)));
-$$("[data-ir]").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.ir)));
+for (const botao of abas) {
+  botao.addEventListener("click", () => irPara(botao.dataset.aba));
+}
+grupoAbas.addEventListener("keydown", (e) => {
+  const indice = abas.indexOf(e.target);
+  if (indice < 0 || !estado) return;
+  const anterior = e.key === "ArrowLeft" || (!layoutCompacto.matches && e.key === "ArrowUp");
+  const seguinte = e.key === "ArrowRight" || (!layoutCompacto.matches && e.key === "ArrowDown");
+  let alvo;
+  if (anterior) alvo = (indice + abas.length - 1) % abas.length;
+  else if (seguinte) alvo = (indice + 1) % abas.length;
+  else if (e.key === "Home") alvo = 0;
+  else if (e.key === "End") alvo = abas.length - 1;
+  else return;
+  e.preventDefault();
+  irPara(abas[alvo].dataset.aba);
+  abas[alvo].focus();
+});
+$$("[data-ir]").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.ir, true)));
 
 /* ---------- modal genérico ---------- */
 function abrirModal(titulo, html, aoSalvar) {
@@ -397,7 +451,7 @@ $("#tabelaMusicas").addEventListener("click", (e) => {
     const m = estado.musicas[b.dataset.excluir];
     if (!confirm(`Excluir "${m.titulo}"?`)) return;
     if (!m.arquivo?.startsWith("http")) descartarArquivo(m.arquivo);
-    if (m.capa) descartarArquivo(m.capa);
+    if (m.capa) atualizarCapa(m, null);
     estado.musicas.splice(Number(b.dataset.excluir), 1);
     renderizarMusicas(); mudou();
   }
@@ -465,11 +519,7 @@ async function salvarMusica(fd, existente) {
       toast(e.message, 5000); return false;
     } finally { btn.textContent = "Salvar"; }
   }
-  if (capa && capa.size) {
-    if (m.capa) descartarArquivo(m.capa);
-    m.capa = `audio/capas/${m.id}.${extensao(capa)}`;
-    guardarArquivo(m.capa, capa);
-  }
+  if (capa?.size) atualizarCapa(m, capa);
   m.titulo = String(fd.get("titulo")).trim();
   m.artista = String(fd.get("artista")).trim();
   m.genero = String(fd.get("genero")).trim().toLowerCase();
@@ -480,6 +530,68 @@ async function salvarMusica(fd, existente) {
   renderizarMusicas(); mudou();
   toast(existente ? "Música atualizada." : "Música adicionada. Publique para colocar no ar.");
 }
+
+function atualizarCapa(musica, arquivo) {
+  const anterior = musica.capa;
+  const caminho = arquivo ? `audio/capas/${musica.id}.${extensao(arquivo)}` : null;
+  if (anterior?.startsWith("audio/capas/") && anterior !== caminho && !estado.musicas.some((m) => m !== musica && m.capa === anterior)) {
+    descartarArquivo(anterior);
+    if (original.musicas.some((m) => m.capa === anterior)) {
+      arquivosExcluir.add(anterior);
+    }
+    const url = urlsLocais.get(anterior);
+    if (url) URL.revokeObjectURL(url);
+    urlsLocais.delete(anterior);
+  }
+  if (arquivo) {
+    const url = urlsLocais.get(caminho);
+    if (url) URL.revokeObjectURL(url);
+    guardarArquivo(caminho, arquivo);
+    musica.capa = caminho;
+  } else {
+    delete musica.capa;
+  }
+}
+
+$("#listaCapas").addEventListener("click", (e) => {
+  const botao = e.target.closest("[data-capa-indice]");
+  if (!botao) return;
+  const musica = estado.musicas[Number(botao.dataset.capaIndice)];
+  if (!musica) return;
+
+  abrirModal("Editar capa", `
+    <p class="sub">${escapar(musica.titulo)}</p>
+    <label>Imagem da capa (JPG, PNG ou WebP, de preferência quadrada)
+      <input type="file" name="capa" accept="image/jpeg,image/png,image/webp">
+    </label>
+    ${musica.capa ? '<label class="check"><input type="checkbox" name="remover"> Voltar à capa gerada pela rádio</label>' : ""}
+  `, async (fd) => {
+    const arquivo = fd.get("capa");
+    if (!arquivo?.size && !fd.has("remover")) return;
+    if (arquivo?.size) {
+      const formatos = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+      const formato = formatos[arquivo.type];
+      if (!formato) { toast("Use uma imagem JPG, PNG ou WebP."); return false; }
+      try {
+        const imagem = await createImageBitmap(arquivo);
+        imagem.close();
+      } catch {
+        toast("Não consegui abrir a imagem. Escolha outro arquivo.");
+        return false;
+      }
+      atualizarCapa(musica, new File([arquivo], `capa.${formato}`, { type: arquivo.type }));
+    } else {
+      atualizarCapa(musica, null);
+    }
+    renderizarMusicas();
+    renderizarCapas(estado.musicas, urlDe);
+    mudou();
+    $("#modal").addEventListener("close", () => {
+      $(`[data-capa-indice="${botao.dataset.capaIndice}"]`)?.focus();
+    }, { once: true });
+    toast("Capa atualizada. Publique para exibi-la no player.");
+  });
+});
 
 function editarMusica(i) {
   const m = estado.musicas[i];
@@ -509,6 +621,7 @@ async function adicionarVarias(files) {
   renderizarMusicas(); mudou();
   toast(`${n} ${n === 1 ? "música adicionada" : "músicas adicionadas"}. Complete gênero e prompt em Editar.`, 4000);
 }
+$("#enviarMultiplas").addEventListener("click", () => $("#multiplas").click());
 $("#multiplas").addEventListener("change", (e) => { adicionarVarias(e.target.files); e.target.value = ""; });
 const area = $("#areaSoltar");
 ["dragenter", "dragover"].forEach((ev) => area.addEventListener(ev, (e) => { e.preventDefault(); area.classList.add("sobre"); }));
@@ -928,19 +1041,24 @@ $("#simAgora").addEventListener("click", () => { $("#simData").value = ""; simul
 
 /* ---------- configurações ---------- */
 function renderizarConfig() {
-  const f = $("#formConfig");
-  for (const el of f.elements) {
+  for (const el of $$("#formConfig [name], #formIdentidade [name]")) {
     if (!el.name) continue;
     if (el.type === "checkbox") el.checked = estado.config[el.name] !== false;
     else el.value = estado.config[el.name] ?? "";
   }
 }
-$("#formConfig").addEventListener("input", (e) => {
+function alterarConfig(e) {
   const el = e.target;
-  if (!el.name) return;
+  if (!estado || !el.name) return;
   estado.config[el.name] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value;
+  if (e.currentTarget.id === "formIdentidade") renderizarMarca(estado.config);
   mudou();
-});
+}
+for (const form of $$("#formConfig, #formIdentidade")) {
+  form.addEventListener("input", alterarConfig);
+  form.addEventListener("submit", (e) => e.preventDefault());
+}
+configurarIdentidade(toast);
 
 /* ---------- GitHub ---------- */
 const CHAVE_GH = "radioPrompt.github";
@@ -1117,6 +1235,8 @@ async function iniciar() {
   renderizarProgramas();
   renderizarGrade();
   renderizarConfig();
-  atualizarPendentes();
+  renderizarMarca(estado.config);
+  renderizarCapas(estado.musicas, urlDe);
+  mudou();
 }
 iniciar();

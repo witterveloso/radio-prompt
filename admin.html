@@ -3,197 +3,301 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b16">
   <meta name="robots" content="noindex, nofollow">
   <title>Estúdio · Rádio Prompt</title>
   <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/admin.css?v=estudio-2">
 </head>
 <body>
-  <header class="topo">
-    <div class="marca"><span class="cursor">&gt;_</span> Estúdio <b>Rádio Prompt</b></div>
-    <div class="topo-acoes">
-      <span class="pendentes" id="pendentes" hidden></span>
-      <a class="btn fantasma" href="./" target="_blank">Ver a rádio</a>
-      <button class="btn primario" data-ir="publicar">Publicar</button>
+  <aside class="lateral" aria-label="Estúdio">
+    <div class="marca">
+      <span class="marca-simbolo" aria-hidden="true">&gt;_</span>
+      <span><strong>Rádio Prompt</strong><small>Estúdio</small></span>
     </div>
-  </header>
 
-  <nav class="abas" role="tablist">
-    <button class="aba ativa" data-aba="musicas">Músicas</button>
-    <button class="aba" data-aba="vinhetas">Vinhetas</button>
-    <button class="aba" data-aba="programas">Programas</button>
-    <button class="aba" data-aba="grade">Grade</button>
-    <button class="aba" data-aba="simulador">Simulador</button>
-    <button class="aba" data-aba="config">Configurações</button>
-    <button class="aba" data-aba="publicar">Publicar</button>
-  </nav>
+    <nav class="navegacao" aria-label="Seções do estúdio">
+      <div class="abas" role="tablist" aria-label="Seções do estúdio">
+        <button type="button" class="aba ativa" id="tab-identidade" data-aba="identidade" role="tab" aria-selected="true" aria-controls="aba-identidade" tabindex="0"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/></svg><span>Identidade visual</span></button>
+        <button type="button" class="aba" id="tab-musicas" data-aba="musicas" role="tab" aria-selected="false" aria-controls="aba-musicas" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Zm11-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Z"/></svg><span>Músicas</span></button>
+        <button type="button" class="aba" id="tab-vinhetas" data-aba="vinhetas" role="tab" aria-selected="false" aria-controls="aba-vinhetas" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg><span>Vinhetas</span></button>
+        <button type="button" class="aba" id="tab-programas" data-aba="programas" role="tab" aria-selected="false" aria-controls="aba-programas" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg><span>Programas</span></button>
+        <button type="button" class="aba" id="tab-grade" data-aba="grade" role="tab" aria-selected="false" aria-controls="aba-grade" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg><span>Grade</span></button>
+        <button type="button" class="aba" id="tab-simulador" data-aba="simulador" role="tab" aria-selected="false" aria-controls="aba-simulador" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Simulador</span></button>
+        <button type="button" class="aba" id="tab-config" data-aba="config" role="tab" aria-selected="false" aria-controls="aba-config" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9 4h6l.7 2.3 2 .9 2.2-.8 2.1 3.6-1.6 1.9v2.2l1.6 1.9-2.1 3.6-2.2-.8-2 .9L15 22H9l-.7-2.3-2-.9-2.2.8L2 16l1.6-1.9v-2.2L2 10l2.1-3.6 2.2.8 2-.9z" transform="translate(1 0) scale(.92)"/></svg><span>Configurações</span></button>
+        <button type="button" class="aba" id="tab-publicar" data-aba="publicar" role="tab" aria-selected="false" aria-controls="aba-publicar" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>Publicar</span></button>
+      </div>
+    </nav>
 
-  <main>
-    <!-- MÚSICAS -->
-    <section class="painel ativo" id="aba-musicas">
-      <div class="cabecalho">
-        <div>
-          <h1>Músicas</h1>
-          <p class="sub" id="resumoMusicas"></p>
-        </div>
-        <div class="acoes">
-          <button class="btn fantasma" id="importarR2">Importar do R2</button>
-          <label class="btn fantasma">Enviar várias de uma vez<input type="file" id="multiplas" accept="audio/*" multiple hidden></label>
-          <button class="btn primario" id="novaMusica">Nova música</button>
-        </div>
-      </div>
+    <a class="lateral-radio" href="./" target="_blank" rel="noopener">
+      <span class="lateral-icone"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg></span>
+      <span><strong>Rádio online</strong><small>Ouvir a transmissão</small></span>
+      <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m-1-8H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg>
+    </a>
+  </aside>
 
-      <div class="soltar" id="areaSoltar">Arraste aqui os MP3 que você gerou no Suno, Udio ou outra IA</div>
+  <div class="area-estudio">
+    <header class="topo">
+      <div class="trilha"><span>Estúdio</span><span aria-hidden="true">/</span><strong id="secaoAtual">Identidade visual</strong></div>
+      <div class="topo-acoes">
+        <span class="pendentes" id="pendentes" role="status" hidden></span>
+        <a class="btn fantasma topo-radio" href="./" target="_blank" rel="noopener">Ver a rádio <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m-1-8H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a>
+        <button type="button" class="btn primario" data-ir="publicar"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Publicar</button>
+      </div>
+    </header>
 
-      <div class="filtros">
-        <input type="search" id="buscaMusica" placeholder="Buscar por título, artista ou prompt">
-        <select id="filtroGenero"><option value="">Todos os gêneros</option></select>
-      </div>
-      <div class="tabela-wrap">
-        <table class="tabela">
-          <thead><tr><th></th><th>Faixa</th><th>Gênero</th><th>Duração</th><th>Modelo</th><th>No ar</th><th></th></tr></thead>
-          <tbody id="tabelaMusicas"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- VINHETAS -->
-    <section class="painel" id="aba-vinhetas">
-      <div class="cabecalho">
-        <div>
-          <h1>Vinhetas</h1>
-          <p class="sub">Identificação toca a cada N músicas. Abertura toca quando muda o bloco da grade.</p>
-        </div>
-        <button class="btn primario" id="novaVinheta">Nova vinheta</button>
-      </div>
-      <div class="tabela-wrap">
-        <table class="tabela">
-          <thead><tr><th>Nome</th><th>Tipo</th><th>Duração</th><th>No ar</th><th></th></tr></thead>
-          <tbody id="tabelaVinhetas"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- PROGRAMAS -->
-    <section class="painel" id="aba-programas">
-      <div class="cabecalho">
-        <div>
-          <h1>Programas</h1>
-          <p class="sub">Shows, podcasts e conteúdo especial. Associe um programa a um bloco da grade para ele tocar nos horários certos.</p>
-        </div>
-        <button class="btn primario" id="novoPrograma">Novo programa</button>
-      </div>
-      <div id="listaProgramas" class="lista-programas"></div>
-    </section>
-
-    <!-- GRADE -->
-    <section class="painel" id="aba-grade">
-      <div class="cabecalho">
-        <div>
-          <h1>Grade de programação</h1>
-          <p class="sub">Cada bloco define o que toca em um horário. Blocos musicais tocam gêneros; blocos de programa tocam episódios.</p>
-        </div>
-        <button class="btn primario" id="novoBloco">Novo bloco</button>
-      </div>
-      <div class="linha-24h" id="previaGrade"></div>
-      <div id="alertasGrade"></div>
-      <div id="listaGrade" class="lista-grade"></div>
-      <p class="dica">Gêneros cadastrados: <span id="generosDisponiveis"></span></p>
-    </section>
-
-    <!-- SIMULADOR -->
-    <section class="painel" id="aba-simulador">
-      <div class="cabecalho">
-        <div>
-          <h1>Simulador</h1>
-          <p class="sub">Veja exatamente o que vai tocar em qualquer dia e horário, com as alterações ainda não publicadas.</p>
-        </div>
-      </div>
-      <div class="filtros">
-        <label>Dia <input type="date" id="simData"></label>
-        <label>A partir de <input type="time" id="simHora" value="08:00"></label>
-        <button class="btn fantasma" id="simAgora">Agora</button>
-      </div>
-      <div class="estatisticas" id="simStats"></div>
-      <div class="tabela-wrap">
-        <table class="tabela">
-          <thead><tr><th>Horário</th><th>Tipo</th><th>Título</th><th>Bloco</th><th>Duração</th></tr></thead>
-          <tbody id="simTabela"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- CONFIG -->
-    <section class="painel" id="aba-config">
-      <div class="cabecalho"><div><h1>Configurações da rádio</h1></div></div>
-      <form class="formulario" id="formConfig">
-        <label>Nome da rádio<input name="nome" required></label>
-        <label>Slogan<input name="slogan"></label>
-        <label>Vinheta de identificação a cada quantas músicas<input name="vinhetaACadaMusicas" type="number" min="0" max="20"></label>
-        <label class="check"><input name="aberturaDeBloco" type="checkbox"> Tocar vinheta de abertura quando muda o bloco</label>
-        <label>Fuso horário da grade<input name="fusoHorario" placeholder="America/Sao_Paulo"></label>
-        <label>Instagram (sem @)<input name="instagram"></label>
-        <label>WhatsApp (só números, com DDD)<input name="whatsapp"></label>
-        <label>E-mail de contato<input name="email" type="email"></label>
-      </form>
-
-      <hr class="secao-hr">
-      <h2 class="secao-titulo">Cloudflare R2 (armazenamento de áudio)</h2>
-      <p class="dica">Configure o R2 para hospedar MP3s fora do GitHub. Arquivos grandes (mais de 50 MB) precisam do R2. As credenciais ficam salvas só neste navegador.</p>
-      <form class="formulario" id="formR2">
-        <div class="duas">
-          <label>Account ID<input name="accountId" placeholder="abc123def456..." autocomplete="off"></label>
-          <label>Bucket<input name="bucket" placeholder="radio-prompt-audio" autocomplete="off"></label>
-        </div>
-        <div class="duas">
-          <label>Access Key ID<input name="accessKeyId" autocomplete="off"></label>
-          <label>Secret Access Key<input name="secretAccessKey" type="password" autocomplete="off"></label>
-        </div>
-        <label>URL pública do bucket (seu domínio R2 ou r2.dev)<input name="publicUrl" placeholder="https://audio.radioprompt.com" autocomplete="off"></label>
-        <div class="acoes">
-          <button type="button" class="btn fantasma" id="testarR2">Testar conexão</button>
-          <button type="button" class="btn fantasma" id="esquecerR2">Esquecer credenciais</button>
-        </div>
-        <p class="dica">Lembre de configurar o CORS no R2 para permitir uploads do seu domínio do GitHub Pages.</p>
-      </form>
-    </section>
-
-    <!-- PUBLICAR -->
-    <section class="painel" id="aba-publicar">
-      <div class="cabecalho">
-        <div>
-          <h1>Publicar no GitHub</h1>
-          <p class="sub">Envia músicas, vinhetas, programas e grade direto para o repositório. O GitHub Pages atualiza a rádio em 1 a 2 minutos.</p>
-        </div>
-      </div>
-      <div class="publicar-grid">
-        <form class="formulario" id="formGithub">
-          <label>Usuário ou organização no GitHub<input name="dono" placeholder="witterveloso" required></label>
-          <label>Nome do repositório<input name="repo" placeholder="radio-prompt" required></label>
-          <label>Branch<input name="branch" value="main" required></label>
-          <label>Token de acesso (fine-grained, permissão Contents: Read and write)<input name="token" type="password" autocomplete="off" required></label>
-          <p class="dica">O token fica salvo só neste navegador. Sem ele, ninguém consegue publicar, mesmo que abra esta página.</p>
-          <div class="acoes">
-            <button type="button" class="btn fantasma" id="testarGithub">Testar conexão</button>
-            <button type="button" class="btn fantasma" id="esquecerToken">Esquecer token</button>
+    <main id="conteudo">
+      <section class="painel ativo" id="aba-identidade" role="tabpanel" aria-labelledby="tab-identidade" tabindex="0">
+        <div class="apresentacao">
+          <div class="apresentacao-conteudo">
+            <p class="apresentacao-marca"><span aria-hidden="true"></span> Rádio Prompt</p>
+            <h1>Identidade<br><em>visual</em></h1>
+            <p>Gerencie a marca e as capas que aparecem no player da Rádio Prompt.</p>
+            <a class="btn apresentacao-btn" href="#galeriaCapas">Ver biblioteca de capas <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
           </div>
-        </form>
-        <div class="publicar-lado">
-          <h2>Alterações a publicar</h2>
-          <ul id="listaPendentes" class="lista-pendentes"></ul>
-          <button class="btn primario grande" id="publicarAgora">Publicar alterações</button>
-          <button class="btn fantasma" id="baixarDados">Baixar arquivos de dados (.json)</button>
-          <pre class="log" id="logPublicar"></pre>
         </div>
-      </div>
-    </section>
-  </main>
+
+        <div class="metricas" aria-label="Acervo da rádio">
+          <button type="button" data-ir="musicas" class="metrica">
+            <span class="metrica-icone"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Zm11-2c0 1.1-1.3 2-3 2s-3-.9-3-2 1.3-2 3-2 3 .9 3 2Z"/></svg></span>
+            <span><strong id="totalMusicas">—</strong><span>Faixas cadastradas</span></span>
+            <span class="metrica-seta"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+          </button>
+          <a href="#galeriaCapas" class="metrica">
+            <span class="metrica-icone"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-5 5 5"/></svg></span>
+            <span><strong id="totalCapas">—</strong><span>Capas personalizadas</span></span>
+            <span class="metrica-seta"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+          </a>
+          <button type="button" data-ir="vinhetas" class="metrica">
+            <span class="metrica-icone"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg></span>
+            <span><strong id="totalVinhetas">—</strong><span>Vinhetas cadastradas</span></span>
+            <span class="metrica-seta"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+          </button>
+          <button type="button" data-ir="grade" class="metrica">
+            <span class="metrica-icone"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg></span>
+            <span><strong id="totalGrade">—</strong><span>Blocos de programação</span></span>
+            <span class="metrica-seta"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span>
+          </button>
+        </div>
+
+        <div class="identidade-grade">
+          <section class="identidade-card" aria-labelledby="tituloMarca">
+            <div class="identidade-card-topo">
+              <h2 id="tituloMarca">Marca da rádio</h2>
+              <a class="btn fantasma mini" href="assets/icone.svg" download="radio-prompt.svg"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></svg> Baixar ícone</a>
+            </div>
+            <div class="marca-previa">
+              <img src="assets/icone.svg" alt="" width="44" height="44">
+              <div><strong id="identidadeNome">Rádio Prompt</strong><p id="identidadeSlogan"></p></div>
+            </div>
+            <form class="formulario" id="formIdentidade">
+              <label>Nome da rádio<input name="nome" required></label>
+              <label>Slogan do rodapé<input name="slogan"></label>
+            </form>
+          </section>
+
+          <section class="identidade-card" aria-labelledby="tituloPaleta">
+            <div class="identidade-card-topo">
+              <h2 id="tituloPaleta">Paleta do estúdio</h2>
+              <span class="dica">Clique para copiar</span>
+            </div>
+            <div class="paleta">
+                <button type="button" class="amostra" data-copiar-cor="#00DFFF" aria-label="Copiar ciano #00DFFF">
+                  <span class="amostra-cor" style="--cor:#00DFFF"></span><b>Ciano</b><code>#00DFFF</code>
+                </button>
+                <button type="button" class="amostra" data-copiar-cor="#904BFF" aria-label="Copiar roxo #904BFF">
+                  <span class="amostra-cor" style="--cor:#904BFF"></span><b>Roxo</b><code>#904BFF</code>
+                </button>
+                <button type="button" class="amostra" data-copiar-cor="#FF852F" aria-label="Copiar laranja #FF852F">
+                  <span class="amostra-cor" style="--cor:#FF852F"></span><b>Laranja</b><code>#FF852F</code>
+                </button>
+                <button type="button" class="amostra" data-copiar-cor="#080B16" aria-label="Copiar fundo #080B16">
+                  <span class="amostra-cor" style="--cor:#080B16"></span><b>Fundo</b><code>#080B16</code>
+                </button>
+                <button type="button" class="amostra" data-copiar-cor="#18243E" aria-label="Copiar painel #18243E">
+                  <span class="amostra-cor" style="--cor:#18243E"></span><b>Painel</b><code>#18243E</code>
+                </button>
+            </div>
+            <div class="tipografia">
+              <h3>Tipografia</h3>
+              <ul><li><strong>Montserrat</strong><span>Títulos</span></li><li><strong>Inter</strong><span>Interface</span></li><li><strong>JetBrains Mono</strong><span>Dados</span></li></ul>
+            </div>
+          </section>
+        </div>
+
+        <section class="identidade-card biblioteca" id="galeriaCapas" aria-labelledby="tituloCapas" tabindex="-1">
+          <div class="identidade-card-topo">
+            <div><h2 id="tituloCapas">Biblioteca de capas</h2><p class="sub" id="resumoCapas"></p></div>
+            <button type="button" class="btn fantasma" data-ir="musicas">Ver músicas <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="lista-capas" id="listaCapas"></div>
+        </section>
+      </section>
+
+      <!-- MÚSICAS -->
+      <section class="painel" id="aba-musicas" role="tabpanel" aria-labelledby="tab-musicas" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Músicas</h1>
+            <p class="sub" id="resumoMusicas"></p>
+          </div>
+          <div class="acoes">
+            <button class="btn fantasma" id="importarR2">Importar do R2</button>
+            <button type="button" class="btn fantasma" id="enviarMultiplas">Enviar várias de uma vez</button><input type="file" id="multiplas" accept="audio/*" multiple hidden>
+            <button class="btn primario" id="novaMusica">Nova música</button>
+          </div>
+        </div>
+
+        <div class="soltar" id="areaSoltar">Arraste aqui os MP3 que você gerou no Suno, Udio ou outra IA</div>
+
+        <div class="filtros">
+          <input type="search" id="buscaMusica" aria-label="Buscar músicas" placeholder="Buscar por título, artista ou prompt">
+          <select id="filtroGenero" aria-label="Filtrar por gênero"><option value="">Todos os gêneros</option></select>
+        </div>
+        <div class="tabela-wrap">
+          <table class="tabela">
+            <thead><tr><th></th><th>Faixa</th><th>Gênero</th><th>Duração</th><th>Modelo</th><th>No ar</th><th></th></tr></thead>
+            <tbody id="tabelaMusicas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VINHETAS -->
+      <section class="painel" id="aba-vinhetas" role="tabpanel" aria-labelledby="tab-vinhetas" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Vinhetas</h1>
+            <p class="sub">Identificação toca a cada N músicas. Abertura toca quando muda o bloco da grade.</p>
+          </div>
+          <button class="btn primario" id="novaVinheta">Nova vinheta</button>
+        </div>
+        <div class="tabela-wrap">
+          <table class="tabela">
+            <thead><tr><th>Nome</th><th>Tipo</th><th>Duração</th><th>No ar</th><th></th></tr></thead>
+            <tbody id="tabelaVinhetas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PROGRAMAS -->
+      <section class="painel" id="aba-programas" role="tabpanel" aria-labelledby="tab-programas" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Programas</h1>
+            <p class="sub">Shows, podcasts e conteúdo especial. Associe um programa a um bloco da grade para ele tocar nos horários certos.</p>
+          </div>
+          <button class="btn primario" id="novoPrograma">Novo programa</button>
+        </div>
+        <div id="listaProgramas" class="lista-programas"></div>
+      </section>
+
+      <!-- GRADE -->
+      <section class="painel" id="aba-grade" role="tabpanel" aria-labelledby="tab-grade" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Grade de programação</h1>
+            <p class="sub">Cada bloco define o que toca em um horário. Blocos musicais tocam gêneros; blocos de programa tocam episódios.</p>
+          </div>
+          <button class="btn primario" id="novoBloco">Novo bloco</button>
+        </div>
+        <div class="linha-24h" id="previaGrade"></div>
+        <div id="alertasGrade"></div>
+        <div id="listaGrade" class="lista-grade"></div>
+        <p class="dica">Gêneros cadastrados: <span id="generosDisponiveis"></span></p>
+      </section>
+
+      <!-- SIMULADOR -->
+      <section class="painel" id="aba-simulador" role="tabpanel" aria-labelledby="tab-simulador" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Simulador</h1>
+            <p class="sub">Veja exatamente o que vai tocar em qualquer dia e horário, com as alterações ainda não publicadas.</p>
+          </div>
+        </div>
+        <div class="filtros">
+          <label>Dia <input type="date" id="simData"></label>
+          <label>A partir de <input type="time" id="simHora" value="08:00"></label>
+          <button class="btn fantasma" id="simAgora">Agora</button>
+        </div>
+        <div class="estatisticas" id="simStats"></div>
+        <div class="tabela-wrap">
+          <table class="tabela">
+            <thead><tr><th>Horário</th><th>Tipo</th><th>Título</th><th>Bloco</th><th>Duração</th></tr></thead>
+            <tbody id="simTabela"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CONFIG -->
+      <section class="painel" id="aba-config" role="tabpanel" aria-labelledby="tab-config" tabindex="0" hidden>
+        <div class="cabecalho"><div><h1>Configurações da rádio</h1></div></div>
+        <form class="formulario" id="formConfig">
+          <label>Vinheta de identificação a cada quantas músicas<input name="vinhetaACadaMusicas" type="number" min="0" max="20"></label>
+          <label class="check"><input name="aberturaDeBloco" type="checkbox"> Tocar vinheta de abertura quando muda o bloco</label>
+          <label>Fuso horário da grade<input name="fusoHorario" placeholder="America/Sao_Paulo"></label>
+          <label>Instagram (sem @)<input name="instagram"></label>
+          <label>WhatsApp (só números, com DDD)<input name="whatsapp"></label>
+          <label>E-mail de contato<input name="email" type="email"></label>
+        </form>
+
+        <hr class="secao-hr">
+        <h2 class="secao-titulo">Cloudflare R2 (armazenamento de áudio)</h2>
+        <p class="dica">Configure o R2 para hospedar MP3s fora do GitHub. Arquivos grandes (mais de 50 MB) precisam do R2. As credenciais ficam salvas só neste navegador.</p>
+        <form class="formulario" id="formR2">
+          <div class="duas">
+            <label>Account ID<input name="accountId" placeholder="abc123def456..." autocomplete="off"></label>
+            <label>Bucket<input name="bucket" placeholder="radio-prompt-audio" autocomplete="off"></label>
+          </div>
+          <div class="duas">
+            <label>Access Key ID<input name="accessKeyId" autocomplete="off"></label>
+            <label>Secret Access Key<input name="secretAccessKey" type="password" autocomplete="off"></label>
+          </div>
+          <label>URL pública do bucket (seu domínio R2 ou r2.dev)<input name="publicUrl" placeholder="https://audio.radioprompt.com" autocomplete="off"></label>
+          <div class="acoes">
+            <button type="button" class="btn fantasma" id="testarR2">Testar conexão</button>
+            <button type="button" class="btn fantasma" id="esquecerR2">Esquecer credenciais</button>
+          </div>
+          <p class="dica">Lembre de configurar o CORS no R2 para permitir uploads do seu domínio do GitHub Pages.</p>
+        </form>
+      </section>
+
+      <!-- PUBLICAR -->
+      <section class="painel" id="aba-publicar" role="tabpanel" aria-labelledby="tab-publicar" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Publicar no GitHub</h1>
+            <p class="sub">Envia músicas, vinhetas, programas e grade direto para o repositório. O GitHub Pages atualiza a rádio em 1 a 2 minutos.</p>
+          </div>
+        </div>
+        <div class="publicar-grid">
+          <form class="formulario" id="formGithub">
+            <label>Usuário ou organização no GitHub<input name="dono" placeholder="witterveloso" required></label>
+            <label>Nome do repositório<input name="repo" placeholder="radio-prompt" required></label>
+            <label>Branch<input name="branch" value="main" required></label>
+            <label>Token de acesso (fine-grained, permissão Contents: Read and write)<input name="token" type="password" autocomplete="off" required></label>
+            <p class="dica">O token fica salvo só neste navegador. Sem ele, ninguém consegue publicar, mesmo que abra esta página.</p>
+            <div class="acoes">
+              <button type="button" class="btn fantasma" id="testarGithub">Testar conexão</button>
+              <button type="button" class="btn fantasma" id="esquecerToken">Esquecer token</button>
+            </div>
+          </form>
+          <div class="publicar-lado">
+            <h2>Alterações a publicar</h2>
+            <ul id="listaPendentes" class="lista-pendentes"></ul>
+            <button class="btn primario grande" id="publicarAgora">Publicar alterações</button>
+            <button class="btn fantasma" id="baixarDados">Baixar arquivos de dados (.json)</button>
+            <pre class="log" id="logPublicar"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <!-- modal de edição -->
-  <dialog id="modal">
+  <dialog id="modal" aria-labelledby="modalTitulo">
     <form method="dialog" class="formulario" id="formModal">
       <h2 id="modalTitulo">Editar</h2>
       <div id="modalCampos"></div>
@@ -205,6 +309,6 @@
   </dialog>
 
   <audio id="previa"></audio>
-  <script type="module" src="assets/admin.js"></script>
+  <script type="module" src="assets/admin.js?v=estudio-2"></script>
 </body>
 </html>
