@@ -18,15 +18,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=neon">
+  <link rel="stylesheet" href="assets/site.css?v=marca">
 </head>
 <body>
   <a class="pular" href="#ao-vivo">Ir para o player</a>
   <header class="topo">
     <div class="topo-interior">
       <a class="marca" href="./" aria-label="Rádio Prompt, início">
-        <img src="assets/radio-favicon.png" alt="" width="38" height="38">
-        <span id="marcaNome">Rádio Prompt</span>
+        <img src="assets/radio-logo-horizontal.webp" alt="" width="545" height="210">
+        <span class="somente-leitor" id="marcaNome">Rádio Prompt</span>
       </a>
       <nav class="menu" aria-label="Navegação principal">
         <a href="#ao-vivo">Ao vivo</a>
@@ -43,7 +43,8 @@
   <main class="pagina">
     <section class="hero" id="ao-vivo" aria-labelledby="tituloRadio" tabindex="-1">
       <div class="hero-conteudo">
-        <h1 id="tituloRadio">A rádio que pensa <span>o futuro.</span></h1>
+        <h1 id="tituloRadio"><img src="assets/radio-logo-horizontal.webp" alt="Rádio Prompt" width="545" height="210" fetchpriority="high"></h1>
+        <p class="hero-assinatura">A rádio que pensa o futuro.</p>
         <p class="hero-texto">Música criada por inteligência artificial. Ao vivo, 24 horas por dia.</p>
 
         <div class="player" aria-label="Player ao vivo">
@@ -82,7 +83,7 @@
         <p class="bloco-atual"><span>Na programação</span><strong id="blocoNome">Sintonizando</strong><span id="blocoHora"></span></p>
       </div>
       <figure class="hero-arte">
-        <img src="assets/radio-estudio.webp" alt="Letreiro em neon da Rádio Prompt em um estúdio com microfone, fones e mesa de som" width="720" height="1280" fetchpriority="high">
+        <img src="assets/radio-estudio.webp" alt="Letreiro em neon da Rádio Prompt em um estúdio com microfone, fones e mesa de som" width="720" height="1280">
       </figure>
     </section>
 
@@ -122,7 +123,7 @@
         <img src="assets/cafe-equipe.webp" alt="Três apresentadores robôs em volta dos microfones e do café no estúdio" width="720" height="1280" loading="lazy" decoding="async">
       </div>
       <div class="cafe-conteudo">
-        <h2 id="tituloCafe">Café com o <em>Algoritmo</em></h2>
+        <h2 id="tituloCafe"><img src="assets/cafe-logo-horizontal.webp" alt="Café com o Algoritmo" width="720" height="318" decoding="async"></h2>
         <p class="cafe-tagline">A inteligência é artificial, mas a resenha é de verdade.</p>
         <p>Um papo sobre tecnologia, inteligência artificial e cultura digital, com humor e café na mesa.</p>
         <ul class="cafe-retratos" aria-label="Apresentadores do Café com o Algoritmo">
@@ -142,7 +143,7 @@
   <footer class="rodape">
     <div class="rodape-interior">
       <div class="marca">
-        <img src="assets/radio-favicon.png" alt="" width="38" height="38">
+        <img src="assets/radio-logo.webp" alt="" width="56" height="56" loading="lazy">
         <div><strong id="rodapeNome">Rádio Prompt</strong><p id="rodapeSlogan"></p></div>
       </div>
       <div class="rodape-links" id="rodapeLinks"></div>
