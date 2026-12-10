@@ -3,121 +3,154 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rádio Prompt · música criada por IA, 24 horas no ar</title>
-  <meta name="description" content="Rádio Prompt: a rádio web com toda a programação musical criada por inteligência artificial. Ouça ao vivo e veja o prompt que gerou cada música.">
-  <meta name="theme-color" content="#0b0a12">
-  <meta property="og:title" content="Rádio Prompt">
-  <meta property="og:description" content="Toda a programação musical criada por inteligência artificial. Ao vivo, 24 horas.">
+  <title>Rádio Prompt · A rádio que pensa o futuro</title>
+  <meta name="description" content="Ouça a Rádio Prompt ao vivo. São 24 horas de música criada por inteligência artificial, com o prompt por trás de cada faixa.">
+  <meta name="theme-color" content="#0e0f1a">
+  <meta property="og:title" content="Rádio Prompt · A rádio que pensa o futuro">
+  <meta property="og:description" content="Ouça ao vivo e descubra como a inteligência artificial criou a música que está no ar.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+  <meta property="og:url" content="https://witterveloso.github.io/radio-prompt/">
+  <meta property="og:image" content="https://witterveloso.github.io/radio-prompt/assets/radio-logo.webp">
+  <meta property="og:image:alt" content="Logotipo da Rádio Prompt com microfone e onda sonora em neon">
+  <link rel="icon" href="assets/radio-favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/radio-icone-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/site.css?v=neon">
 </head>
 <body>
-  <div class="ruido" aria-hidden="true"></div>
-
+  <a class="pular" href="#ao-vivo">Ir para o player</a>
   <header class="topo">
-    <a class="marca" href="./" aria-label="Rádio Prompt, início">
-      <span class="marca-cursor">&gt;_</span>
-      <span class="marca-nome">Rádio Prompt</span>
-    </a>
-    <div class="topo-status">
-      <span class="no-ar" id="indicadorNoAr"><i></i>No ar</span>
-      <span class="relogio" id="relogio">--:--</span>
+    <div class="topo-interior">
+      <a class="marca" href="./" aria-label="Rádio Prompt, início">
+        <img src="assets/radio-favicon.png" alt="" width="38" height="38">
+        <span id="marcaNome">Rádio Prompt</span>
+      </a>
+      <nav class="menu" aria-label="Navegação principal">
+        <a href="#ao-vivo">Ao vivo</a>
+        <a href="#programacao">Programação</a>
+        <a href="#cafe">Café com o Algoritmo</a>
+      </nav>
+      <div class="topo-status">
+        <span class="relogio" id="relogio"></span>
+        <span class="no-ar" id="indicadorNoAr" role="status"><i aria-hidden="true"></i><span id="statusTransmissao">Sintonizando</span></span>
+      </div>
     </div>
   </header>
 
-  <main>
-    <section class="palco" aria-label="Player ao vivo">
-      <div class="player">
-        <div class="capa-wrap">
-          <canvas id="capa" width="720" height="720" aria-hidden="true"></canvas>
-          <img id="capaImg" alt="" hidden>
-          <div class="capa-selo" id="seloTipo">Música</div>
-        </div>
+  <main class="pagina">
+    <section class="hero" id="ao-vivo" aria-labelledby="tituloRadio" tabindex="-1">
+      <div class="hero-conteudo">
+        <h1 id="tituloRadio">A rádio que pensa <span>o futuro.</span></h1>
+        <p class="hero-texto">Música criada por inteligência artificial. Ao vivo, 24 horas por dia.</p>
 
-        <div class="player-info">
-          <p class="bloco-atual"><span id="blocoNome">Sintonizando</span><span class="bloco-hora" id="blocoHora"></span></p>
-          <h1 class="faixa-titulo" id="faixaTitulo">Rádio Prompt</h1>
-          <p class="faixa-artista"><span id="faixaArtista">Carregando a programação</span> <span class="tag" id="faixaGenero" hidden></span></p>
-
+        <div class="player" aria-label="Player ao vivo">
+          <div class="faixa">
+            <div class="capa-wrap">
+              <canvas id="capa" width="720" height="720" aria-hidden="true"></canvas>
+              <img id="capaImg" alt="" hidden>
+            </div>
+            <div class="faixa-info">
+              <p class="faixa-contexto"><span id="seloTipo">No ar agora</span><span id="faixaGenero" class="tag" hidden></span></p>
+              <h2 id="faixaTitulo">Rádio Prompt</h2>
+              <p class="faixa-artista" id="faixaArtista">Carregando a programação</p>
+            </div>
+            <canvas class="espectro" id="espectro" width="240" height="52" aria-hidden="true"></canvas>
+          </div>
           <div class="progresso" aria-hidden="true">
-            <div class="progresso-barra"><div class="progresso-fill" id="progressoFill"></div></div>
+            <div class="progresso-barra"><div id="progressoFill"></div></div>
             <div class="progresso-tempos"><span id="tempoDecorrido">0:00</span><span id="tempoTotal">0:00</span></div>
           </div>
-
           <div class="controles">
             <button class="botao-play" id="botaoPlay" aria-label="Ouvir ao vivo" disabled>
-              <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-              <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+              <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+              <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>
               <span class="botao-play-texto">Ouvir ao vivo</span>
             </button>
             <label class="volume">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
               <input type="range" id="volume" min="0" max="1" step="0.01" value="0.9" aria-label="Volume">
             </label>
-            <button class="botao-compartilhar" id="botaoCompartilhar" aria-label="Compartilhar a rádio">
+            <button class="botao-compartilhar" id="botaoCompartilhar" aria-label="Compartilhar a rádio" title="Compartilhar a rádio">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>
             </button>
           </div>
-
-          <canvas class="espectro" id="espectro" width="900" height="120" aria-hidden="true"></canvas>
         </div>
+
+        <p class="bloco-atual"><span>Na programação</span><strong id="blocoNome">Sintonizando</strong><span id="blocoHora"></span></p>
       </div>
-
-      <aside class="terminal" aria-label="Prompt da música no ar">
-        <div class="terminal-barra">
-          <span class="pontos"><i></i><i></i><i></i></span>
-          <span class="terminal-titulo">prompt_no_ar.txt</span>
-          <span class="terminal-modelo" id="faixaModelo">IA</span>
-        </div>
-        <pre class="terminal-corpo"><span class="terminal-prefixo">$ gerar --musica</span>
-<span id="promptTexto"></span><span class="cursor">▍</span></pre>
-        <p class="terminal-rodape">Cada faixa desta rádio nasceu de um texto como este.</p>
-      </aside>
+      <figure class="hero-arte">
+        <img src="assets/radio-estudio.webp" alt="Letreiro em neon da Rádio Prompt em um estúdio com microfone, fones e mesa de som" width="720" height="1280" fetchpriority="high">
+      </figure>
     </section>
 
-    <section class="faixas">
+    <section class="terminal" aria-labelledby="tituloPrompt">
+      <div class="terminal-intro">
+        <span class="terminal-icone" aria-hidden="true">&lt;/&gt;</span>
+        <div><h2 id="tituloPrompt">O prompt no ar</h2><p>O texto por trás do que você ouve.</p></div>
+      </div>
+      <div class="terminal-conteudo">
+        <span class="terminal-modelo" id="faixaModelo">IA</span>
+        <pre class="terminal-corpo" id="promptTexto">Carregando o prompt…</pre>
+      </div>
+    </section>
+
+    <section class="faixas" aria-label="Sequência da programação">
       <div class="coluna">
-        <h2 class="secao-titulo"><span>01</span> A seguir</h2>
+        <h2 class="secao-titulo">A seguir</h2>
         <ol class="lista-faixas" id="listaProximas"></ol>
       </div>
       <div class="coluna">
-        <h2 class="secao-titulo"><span>02</span> Tocou agora há pouco</h2>
-        <ol class="lista-faixas lista-passadas" id="listaAnteriores"></ol>
+        <h2 class="secao-titulo">Tocou agora há pouco</h2>
+        <ol class="lista-faixas" id="listaAnteriores"></ol>
       </div>
     </section>
 
-    <section class="grade" aria-labelledby="tituloGrade">
-      <h2 class="secao-titulo" id="tituloGrade"><span>03</span> Grade de hoje</h2>
+    <section class="grade" id="programacao" aria-labelledby="tituloGrade">
+      <div class="secao-topo">
+        <h2 class="secao-titulo" id="tituloGrade">Grade de hoje</h2>
+        <p id="fusoGrade">Horários de Brasília</p>
+      </div>
       <div class="linha-24h" id="linha24h" aria-hidden="true"><div class="linha-agora" id="linhaAgora"></div></div>
       <ul class="blocos" id="listaBlocos"></ul>
     </section>
 
-    <section class="manifesto">
-      <h2 class="secao-titulo"><span>04</span> O que é a Rádio Prompt</h2>
-      <div class="manifesto-grid">
-        <p class="manifesto-frase">Nenhuma nota desta programação foi tocada por mãos humanas. <em>Toda música começou como um prompt.</em></p>
-        <div class="manifesto-texto">
-          <p>A Rádio Prompt é uma rádio web que funciona 24 horas por dia com programação musical inteiramente criada por inteligência artificial. Gêneros, climas e faixas são gerados a partir de descrições em texto e organizados em uma grade que acompanha o seu dia.</p>
-          <p>Enquanto você escuta, mostramos o prompt que deu origem à música no ar. É uma janela para o processo criativo das máquinas e um convite para você imaginar a próxima.</p>
-        </div>
+    <section class="cafe" id="cafe" aria-labelledby="tituloCafe">
+      <div class="cafe-arte">
+        <img src="assets/cafe-equipe.webp" alt="Três apresentadores robôs em volta dos microfones e do café no estúdio" width="720" height="1280" loading="lazy" decoding="async">
       </div>
+      <div class="cafe-conteudo">
+        <h2 id="tituloCafe">Café com o <em>Algoritmo</em></h2>
+        <p class="cafe-tagline">A inteligência é artificial, mas a resenha é de verdade.</p>
+        <p>Um papo sobre tecnologia, inteligência artificial e cultura digital, com humor e café na mesa.</p>
+        <ul class="cafe-retratos" aria-label="Apresentadores do Café com o Algoritmo">
+          <li><img src="assets/cafe-ciano.webp" alt="Apresentador com fones ciano e símbolo de código" width="432" height="768" loading="lazy" decoding="async"></li>
+          <li><img src="assets/cafe-ambar.webp" alt="Apresentador com óculos âmbar, bigode e gravata-borboleta" width="432" height="768" loading="lazy" decoding="async"></li>
+          <li><img src="assets/cafe-rosa.webp" alt="Apresentadora com fones magenta e símbolo de coração" width="432" height="768" loading="lazy" decoding="async"></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="manifesto" aria-labelledby="tituloSobre">
+      <h2 class="secao-titulo" id="tituloSobre">O que é a Rádio Prompt</h2>
+      <p>Uma rádio digital que usa inteligência artificial para criar música e conversar sobre tecnologia, cultura e criatividade. Enquanto a música toca, você pode ler o prompt que deu origem à faixa.</p>
     </section>
   </main>
 
   <footer class="rodape">
-    <span class="marca-cursor">&gt;_</span>
-    <span id="rodapeNome">Rádio Prompt</span>
-    <span class="rodape-sep">·</span>
-    <span id="rodapeSlogan">Toda a programação musical criada por inteligência artificial.</span>
-    <span class="rodape-links" id="rodapeLinks"></span>
+    <div class="rodape-interior">
+      <div class="marca">
+        <img src="assets/radio-favicon.png" alt="" width="38" height="38">
+        <div><strong id="rodapeNome">Rádio Prompt</strong><p id="rodapeSlogan"></p></div>
+      </div>
+      <div class="rodape-links" id="rodapeLinks"></div>
+      <a href="#ao-vivo">Voltar ao player <span aria-hidden="true">↑</span></a>
+    </div>
   </footer>
 
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-  <script type="module" src="assets/player.js"></script>
+  <script type="module" src="assets/player.js?v=neon"></script>
 </body>
 </html>

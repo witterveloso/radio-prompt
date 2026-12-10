@@ -1,10 +1,13 @@
 {
   "name": "Rádio Prompt",
   "short_name": "Rádio Prompt",
-  "description": "Toda a programação musical criada por inteligência artificial.",
+  "description": "A rádio que pensa o futuro.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b0a12",
-  "theme_color": "#0b0a12",
-  "icons": [{ "src": "assets/icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#0e0f1a",
+  "theme_color": "#0e0f1a",
+  "icons": [
+    { "src": "assets/radio-icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/radio-icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

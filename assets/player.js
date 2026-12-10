@@ -13,6 +13,7 @@ const el = {
   fill: $("progressoFill"), decorrido: $("tempoDecorrido"), total: $("tempoTotal"),
   relogio: $("relogio"), proximas: $("listaProximas"), anteriores: $("listaAnteriores"),
   linha: $("linha24h"), agora: $("linhaAgora"), blocos: $("listaBlocos"), espectro: $("espectro"),
+  indicador: $("indicadorNoAr"), statusTransmissao: $("statusTransmissao"),
 };
 
 let prog, dados;
@@ -21,27 +22,29 @@ let chaveTela = null;      // item mostrado na tela
 let chaveAudio = null;     // item carregado no <audio>
 let dadosPendentes = null; // atualização da grade aguardando a troca de faixa
 let analisador = null, ctxAudio = null;
+let transmissaoAtiva;
 
 const chave = (a) => `${a.data}#${a.indice}`;
 
 function aviso(txt) {
   const d = document.createElement("div");
   d.className = "aviso"; d.textContent = txt;
+  d.setAttribute("role", "status");
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2600);
 }
 
 /* ---------- interface da faixa ---------- */
-let digitacao = null;
-function digitar(texto) {
-  clearInterval(digitacao);
-  el.prompt.textContent = "";
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.prompt.textContent = texto; return; }
-  let i = 0;
-  digitacao = setInterval(() => {
-    el.prompt.textContent = texto.slice(0, ++i);
-    if (i >= texto.length) clearInterval(digitacao);
-  }, 22);
+function descreverItem(item) {
+  const ref = item.ref;
+  const nomeRadio = prog.config.nome || "Rádio Prompt";
+  if (ref._episodio) {
+    return { titulo: ref.titulo || "Episódio", artista: ref.artista || nomeRadio, tipo: "Episódio" };
+  }
+  if (item.tipo === "musica") {
+    return { titulo: ref.titulo, artista: ref.artista || "Artista IA", tipo: "Música gerada por IA" };
+  }
+  return { titulo: ref.nome || "Vinheta", artista: nomeRadio, tipo: "Vinheta" };
 }
 
 function mostrarCapa(ref, genero) {
@@ -56,17 +59,20 @@ function mostrarCapa(ref, genero) {
 function mostrarItem(a) {
   const { item, bloco } = a;
   const ref = item.ref;
-  const ehMusica = item.tipo === "musica";
+  const { titulo, artista, tipo } = descreverItem(item);
+  const ehMusica = item.tipo === "musica" && !ref._episodio;
   el.bloco.textContent = bloco.nome;
   el.blocoHora.textContent = bloco._livre ? "" : `${segParaHora(bloco._ini)} às ${segParaHora(bloco._fim)}`;
-  el.titulo.textContent = ehMusica ? ref.titulo : (ref.nome || "Vinheta");
-  el.artista.textContent = ehMusica ? (ref.artista || "Artista IA") : (prog.config.nome || "Rádio Prompt");
+  el.titulo.textContent = titulo;
+  el.artista.textContent = artista;
   el.genero.hidden = !ehMusica || !ref.genero;
   el.genero.textContent = ref.genero || "";
-  el.selo.textContent = ehMusica ? "Música gerada por IA" : "Vinheta";
-  el.modelo.textContent = ehMusica ? (ref.modelo || "IA") : "Rádio Prompt";
+  el.selo.textContent = tipo;
+  el.modelo.textContent = ehMusica ? (ref.modelo || "IA") : tipo;
   mostrarCapa(ref, ehMusica ? ref.genero : "house");
-  digitar(ehMusica ? (ref.prompt || "Prompt não informado para esta faixa.") : (prog.config.slogan || "Você está ouvindo a Rádio Prompt."));
+  if (ehMusica) el.prompt.textContent = ref.prompt || "Prompt não informado para esta faixa.";
+  else if (ref._episodio) el.prompt.textContent = ref.descricao || "Episódio da programação da rádio.";
+  else el.prompt.textContent = prog.config.slogan || "Você está ouvindo a Rádio Prompt.";
   document.title = tocando
     ? `▶ ${el.titulo.textContent} · ${prog.config.nome || "Rádio Prompt"}`
     : `${prog.config.nome || "Rádio Prompt"} · música criada por IA, 24 horas no ar`;
@@ -84,9 +90,10 @@ function miniCapa(ref) {
 
 function linhaLista(x) {
   const li = document.createElement("li");
+  const { titulo, artista, tipo } = descreverItem(x);
   li.innerHTML = `<span class="hora">${segParaHora(x.inicio)}</span><span class="c"></span>
-    <span class="t">${escapar(x.ref.titulo)}<small>${escapar(x.ref.artista || "Artista IA")}</small></span>
-    <span class="g">${escapar(x.ref.genero || "")}</span>`;
+    <span class="t">${escapar(titulo)}<small>${escapar(artista)}</small></span>
+    <span class="g">${escapar(x.ref._episodio ? tipo : x.ref.genero || "")}</span>`;
   li.querySelector(".c").replaceWith(miniCapa(x.ref));
   return li;
 }
@@ -152,7 +159,7 @@ function carregarNoAudio(a) {
 
 function sintonizar() {
   const a = prog.noAr();
-  if (!a) { aviso("A programação ainda não tem músicas."); return; }
+  if (!a) { aviso("Não há áudio disponível na programação."); return; }
   prepararAnalisador();
   if (ctxAudio && ctxAudio.state === "suspended") ctxAudio.resume();
   tocando = true;
@@ -185,12 +192,38 @@ audio.addEventListener("error", () => {
 });
 
 /* ---------- relógio principal ---------- */
+function atualizarTransmissao(ativa) {
+  if (transmissaoAtiva === ativa) return;
+  transmissaoAtiva = ativa;
+  el.indicador.dataset.status = ativa ? "ativo" : "vazio";
+  if (el.statusTransmissao) el.statusTransmissao.textContent = ativa ? "Ao vivo" : "Sem programação";
+  if (ativa) return;
+
+  if (tocando) pausar();
+  chaveTela = null;
+  el.bloco.textContent = "Sem programação";
+  el.blocoHora.textContent = "";
+  el.titulo.textContent = "Nenhum áudio disponível";
+  el.artista.textContent = "";
+  el.genero.hidden = true;
+  el.selo.textContent = "";
+  el.modelo.textContent = "";
+  el.prompt.textContent = "O prompt aparece quando uma música está no ar.";
+  el.fill.style.width = "0%";
+  el.decorrido.textContent = formatarTempo(0);
+  el.total.textContent = formatarTempo(0);
+  mostrarCapa({ id: "radio-prompt" }, "ambient");
+  renderizarListas();
+  renderizarGrade(null);
+}
+
 function tick(forcar = false) {
   const agora = prog.agoraMs();
   const a = prog.noAr(agora);
   const { seg } = prog.partesNoFuso(agora);
   el.relogio.textContent = `${segParaHora(seg)} · horário de Brasília`;
   el.agora.style.left = `${(seg / DIA) * 100}%`;
+  atualizarTransmissao(Boolean(a));
   if (!a) return;
 
   const k = chave(a);
@@ -222,36 +255,46 @@ function desenharEspectro() {
   const c = el.espectro, g = c.getContext("2d");
   const W = c.width, H = c.height;
   const dadosFreq = new Uint8Array(64);
+  const movimentoReduzido = matchMedia("(prefers-reduced-motion: reduce)");
+  const grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, "#00e5ff");
+  grad.addColorStop(1, "#ff00d6");
   const t0 = performance.now();
+  let proximoQuadro;
+
   function quadro(t) {
     g.clearRect(0, 0, W, H);
-    const barras = 48, larg = W / barras;
-    if (analisador && tocando) analisador.getByteFrequencyData(dadosFreq);
+    g.fillStyle = grad;
+    const barras = 36, larg = W / barras;
+    const reduzido = movimentoReduzido.matches;
+    const lerAudio = !reduzido && analisador && tocando;
+    if (lerAudio) analisador.getByteFrequencyData(dadosFreq);
+    const fase = reduzido ? 0 : (t - t0) / 700;
     for (let i = 0; i < barras; i++) {
-      let v;
-      if (analisador && tocando) v = dadosFreq[Math.floor((i / barras) * 46)] / 255;
-      else v = 0.06 + 0.05 * Math.sin((t - t0) / 700 + i * 0.45);
+      const v = lerAudio ? dadosFreq[Math.floor((i / barras) * 46)] / 255 : 0.13 + 0.09 * Math.sin(fase + i * 0.45);
       const h = Math.max(3, v * H);
-      const grad = g.createLinearGradient(0, H, 0, H - h);
-      grad.addColorStop(0, "#b9a6ff");
-      grad.addColorStop(1, "#ff5a1f");
-      g.fillStyle = grad;
-      g.fillRect(i * larg + 2, H - h, larg - 4, h);
+      g.fillRect((i + 0.18) * larg, H - h, larg * 0.64, h);
     }
-    requestAnimationFrame(quadro);
+    if (!reduzido) proximoQuadro = requestAnimationFrame(quadro);
   }
-  requestAnimationFrame(quadro);
+
+  movimentoReduzido.addEventListener("change", () => {
+    cancelAnimationFrame(proximoQuadro);
+    quadro(performance.now());
+  });
+  quadro(t0);
 }
 
 /* ---------- media session (tela bloqueada, fones) ---------- */
 function atualizarMediaSession(a) {
   if (!("mediaSession" in navigator)) return;
   const ref = a.item.ref;
+  const { titulo, artista } = descreverItem(a.item);
   let arte = [];
   try { arte = [{ src: ref.capa || el.capa.toDataURL("image/png"), sizes: "720x720", type: "image/png" }]; } catch (e) {}
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: a.item.tipo === "musica" ? ref.titulo : (ref.nome || "Vinheta"),
-    artist: a.item.tipo === "musica" ? (ref.artista || "Artista IA") : (prog.config.nome || "Rádio Prompt"),
+    title: titulo,
+    artist: artista,
     album: `${prog.config.nome || "Rádio Prompt"} · ${a.bloco.nome}`,
     artwork: arte,
   });
@@ -263,6 +306,7 @@ function atualizarMediaSession(a) {
 function aplicarDados(d) {
   dados = d;
   prog.atualizar(d);
+  rodape(prog.config);
   chaveTela = null;
   if (tocando) chaveAudio = null;
 }
@@ -274,7 +318,13 @@ async function recarregar() {
 }
 
 function rodape(config) {
-  $("rodapeNome").textContent = config.nome || "Rádio Prompt";
+  const nome = config.nome || "Rádio Prompt";
+  const marca = $("marcaNome");
+  if (marca) {
+    marca.textContent = nome;
+    marca.closest("a")?.setAttribute("aria-label", `${nome}, início`);
+  }
+  $("rodapeNome").textContent = nome;
   $("rodapeSlogan").textContent = config.slogan || "";
   const links = [];
   if (config.instagram) links.push(`<a href="https://instagram.com/${escapar(config.instagram.replace("@", ""))}" target="_blank" rel="noopener">Instagram</a>`);
@@ -300,7 +350,7 @@ async function iniciar() {
     else { try { await navigator.clipboard.writeText(url); aviso("Link copiado."); } catch (e) { aviso(url); } }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON"].includes(document.activeElement.tagName)) {
+    if (e.code === "Space" && e.target === document.body && !e.repeat && !e.defaultPrevented) {
       e.preventDefault(); tocando ? pausar() : sintonizar();
     }
   });
