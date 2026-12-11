@@ -151,6 +151,7 @@
           </div>
         </div>
 
+        <p class="dica" id="estadoArmazenamento" role="status"></p>
         <div class="soltar" id="areaSoltar">Arraste aqui os MP3 que você gerou no Suno, Udio ou outra IA</div>
 
         <div class="filtros">
@@ -245,22 +246,24 @@
 
         <hr class="secao-hr">
         <h2 class="secao-titulo">Cloudflare R2 (armazenamento de áudio)</h2>
-        <p class="dica">Configure o R2 para hospedar MP3s fora do GitHub. Arquivos grandes (mais de 50 MB) precisam do R2. As credenciais ficam salvas só neste navegador.</p>
+        <p class="dica">O Estúdio envia o áudio ao bucket R2. Use <strong>Publicar</strong> para atualizar a programação no GitHub.</p>
+        <p class="dica" id="estadoR2" role="status"></p>
         <form class="formulario" id="formR2">
           <div class="duas">
-            <label>Account ID<input name="accountId" placeholder="abc123def456..." autocomplete="off"></label>
-            <label>Bucket<input name="bucket" placeholder="radio-prompt-audio" autocomplete="off"></label>
+            <label>Account ID<input name="accountId" autocomplete="off" spellcheck="false"></label>
+            <label>Bucket<input name="bucket" placeholder="radio-prompt-audio" autocomplete="off" spellcheck="false"></label>
           </div>
           <div class="duas">
-            <label>Access Key ID<input name="accessKeyId" autocomplete="off"></label>
+            <label>Access Key ID<input name="accessKeyId" autocomplete="off" spellcheck="false"></label>
             <label>Secret Access Key<input name="secretAccessKey" type="password" autocomplete="off"></label>
           </div>
-          <label>URL pública do bucket (seu domínio R2 ou r2.dev)<input name="publicUrl" placeholder="https://audio.radioprompt.com" autocomplete="off"></label>
+          <label>URL pública do bucket<input type="url" name="publicUrl" placeholder="https://pub-….r2.dev" autocomplete="off" spellcheck="false"></label>
+          <p class="dica">Use uma chave S3 com leitura e gravação restritas ao bucket da rádio. As chaves ficam salvas neste navegador.</p>
           <div class="acoes">
             <button type="button" class="btn fantasma" id="testarR2">Testar conexão</button>
             <button type="button" class="btn fantasma" id="esquecerR2">Esquecer credenciais</button>
           </div>
-          <p class="dica">Lembre de configurar o CORS no R2 para permitir uploads do seu domínio do GitHub Pages.</p>
+          <p class="dica">No bucket, permita a origem <code>https://witterveloso.github.io</code> na política de CORS. <a href="https://developers.cloudflare.com/r2/buckets/cors/" target="_blank" rel="noopener">Configurar CORS</a></p>
         </form>
       </section>
 
@@ -309,6 +312,6 @@
   </dialog>
 
   <audio id="previa"></audio>
-  <script type="module" src="assets/admin.js?v=estudio-2"></script>
+  <script type="module" src="assets/admin.js?v=r2-2"></script>
 </body>
 </html>

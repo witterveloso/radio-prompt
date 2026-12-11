@@ -56,14 +56,31 @@ function tituloDoArquivo(nome) {
     .replace(/^./, (c) => c.toUpperCase());
 }
 
-function lerDuracao(file) {
+function lerDuracaoDaUrl(url, publica = false) {
   return new Promise((res) => {
-    const a = new Audio();
-    a.preload = "metadata";
-    a.src = URL.createObjectURL(file);
-    a.onloadedmetadata = () => res(Math.round(a.duration * 100) / 100);
-    a.onerror = () => res(0);
+    const audio = new Audio();
+    audio.preload = "metadata";
+    if (publica) audio.crossOrigin = "anonymous";
+
+    function concluir(duracao) {
+      clearTimeout(limite);
+      audio.onloadedmetadata = audio.onerror = null;
+      audio.removeAttribute("src");
+      audio.load();
+      res(Number.isFinite(duracao) && duracao > 0 ? Math.round(duracao * 100) / 100 : 0);
+    }
+
+    const limite = setTimeout(() => concluir(0), 12000);
+    audio.onloadedmetadata = () => concluir(audio.duration);
+    audio.onerror = () => concluir(0);
+    audio.src = url;
   });
+}
+
+async function lerDuracao(file) {
+  const url = URL.createObjectURL(file);
+  try { return await lerDuracaoDaUrl(url); }
+  finally { URL.revokeObjectURL(url); }
 }
 
 function urlDe(caminho) {
@@ -100,33 +117,90 @@ function contagemPorGenero() {
 
 /* ---------- Cloudflare R2 / SigV4 ---------- */
 const CHAVE_R2 = "radioPrompt.r2";
-function lerR2() { try { return JSON.parse(localStorage.getItem(CHAVE_R2)) || {}; } catch (e) { return {}; } }
+const CAMPOS_R2 = ["accountId", "bucket", "publicUrl", "accessKeyId", "secretAccessKey"];
+const PREFIXO_MUSICAS_R2 = "audio/musicas/";
+const FORMATO_AUDIO_R2 = /\.(mp3|m4a|ogg|wav|aac|flac|opus|webm)$/i;
+let padraoR2 = {};
+
+function lerR2() {
+  try { return { ...padraoR2, ...JSON.parse(localStorage.getItem(CHAVE_R2)) }; }
+  catch { return { ...padraoR2 }; }
+}
+
 function salvarR2(cfg) { try { localStorage.setItem(CHAVE_R2, JSON.stringify(cfg)); } catch (e) {} }
 
 function preencherFormR2() {
   const r2 = lerR2();
   const f = $("#formR2");
-  for (const k of ["accountId", "bucket", "accessKeyId", "secretAccessKey", "publicUrl"]) {
-    if (r2[k]) f.elements[k].value = r2[k];
-  }
+  for (const k of CAMPOS_R2) f.elements[k].value = r2[k] || "";
+  atualizarEstadoR2(r2);
 }
 
-$("#formR2").addEventListener("input", () => {
-  const f = $("#formR2");
-  salvarR2({
-    accountId: f.elements.accountId.value.trim(),
-    bucket: f.elements.bucket.value.trim(),
-    accessKeyId: f.elements.accessKeyId.value.trim(),
-    secretAccessKey: f.elements.secretAccessKey.value.trim(),
-    publicUrl: f.elements.publicUrl.value.trim(),
-  });
+$("#formR2").addEventListener("input", (e) => {
+  const { elements } = e.currentTarget;
+  salvarR2(Object.fromEntries(CAMPOS_R2.map((k) => [k, elements[k].value.trim()])));
+  atualizarEstadoR2(lerR2());
 });
+$("#formR2").addEventListener("submit", (e) => e.preventDefault());
 
 $("#esquecerR2").addEventListener("click", () => {
   localStorage.removeItem(CHAVE_R2);
-  $("#formR2").reset();
+  preencherFormR2();
   toast("Credenciais do R2 apagadas deste navegador.");
 });
+
+function usaR2(r2 = lerR2()) {
+  return CAMPOS_R2.some((k) => r2[k]);
+}
+
+function validarCredenciaisR2(r2) {
+  if (!r2.accountId || !r2.bucket || !r2.accessKeyId || !r2.secretAccessKey) {
+    throw new Error("Preencha Account ID, bucket e as duas chaves do R2 em Configurações.");
+  }
+  if (!/^[a-z0-9]+$/i.test(r2.accountId) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(r2.bucket)) {
+    throw new Error("Confira o Account ID e o nome do bucket em Configurações.");
+  }
+}
+
+function basePublicaR2(r2) {
+  let url;
+  try { url = new URL(r2.publicUrl); } catch { /* reporta a configuração abaixo */ }
+  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
+      url.hostname.endsWith(".r2.cloudflarestorage.com") || url.hostname === "r2.cloudflarestorage.com") {
+    throw new Error("Informe a URL HTTPS pública do bucket em Configurações, como o endereço r2.dev ou um domínio personalizado.");
+  }
+  return url;
+}
+
+function atualizarEstadoR2(r2) {
+  let mensagem = "Os envios de músicas e episódios vão para o GitHub.";
+  if (usaR2(r2)) {
+    try {
+      validarCredenciaisR2(r2);
+      basePublicaR2(r2);
+      mensagem = "R2 configurado neste navegador. Os envios de músicas e episódios vão para o bucket.";
+    } catch (e) {
+      mensagem = `${e.message} Os envios de músicas e episódios ficam suspensos até completar a configuração do R2.`;
+    }
+  }
+  for (const seletor of ["#estadoArmazenamento", "#estadoR2"]) {
+    const estadoArmazenamento = $(seletor);
+    if (estadoArmazenamento) estadoArmazenamento.textContent = mensagem;
+  }
+}
+
+function codificarR2(texto) {
+  return encodeURIComponent(texto).replace(/[!'()*]/g, (caractere) => `%${caractere.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+function r2Endpoint(r2) {
+  return new URL(`https://${r2.accountId}.r2.cloudflarestorage.com/${r2.bucket}`);
+}
+
+function r2UrlDoObjeto(base, chave) {
+  const caminho = chave.split("/").map(codificarR2).join("/");
+  return new URL(`${base.href.replace(/\/+$/, "")}/${caminho}`);
+}
 
 async function sha256Hex(data) {
   const buf = typeof data === "string" ? new TextEncoder().encode(data) : data;
@@ -146,28 +220,21 @@ async function hmacSha256Hex(key, msg) {
   return Array.from(sig).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function assinarR2(method, url, body) {
-  const r2 = lerR2();
-  if (!r2.accountId || !r2.bucket || !r2.accessKeyId || !r2.secretAccessKey) {
-    throw new Error("R2 não configurado. Preencha as credenciais em Configurações.");
-  }
-  const urlObj = new URL(url);
+async function assinarR2(r2, method, url, body, tipo) {
   const now = new Date();
   const dateStamp = now.toISOString().slice(0, 10).replace(/-/g, "");
   const timeStamp = now.toISOString().replace(/[-:.]/g, "").slice(0, 15) + "Z";
   const bodyHash = body ? await sha256Hex(body) : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
   const headers = {
-    host: urlObj.hostname,
     "x-amz-content-sha256": bodyHash,
     "x-amz-date": timeStamp,
   };
-  if (body && body.byteLength) headers["content-length"] = String(body.byteLength);
-  const sortedKeys = Object.keys(headers).sort();
-  const canonicalHeaders = sortedKeys.map((k) => `${k}:${headers[k]}`).join("\n") + "\n";
+  if (tipo) headers["content-type"] = tipo;
+  const headersCanonicos = { ...headers, host: url.host };
+  const sortedKeys = Object.keys(headersCanonicos).sort();
+  const canonicalHeaders = sortedKeys.map((k) => `${k}:${headersCanonicos[k]}`).join("\n") + "\n";
   const signedHeaders = sortedKeys.join(";");
-  const qs = [...urlObj.searchParams.entries()].sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
-  const canonicalRequest = [method, urlObj.pathname, qs, canonicalHeaders, signedHeaders, bodyHash].join("\n");
+  const canonicalRequest = [method, url.pathname, url.search.slice(1), canonicalHeaders, signedHeaders, bodyHash].join("\n");
   const region = "auto", service = "s3";
   const scope = `${dateStamp}/${region}/${service}/aws4_request`;
   const stringToSign = ["AWS4-HMAC-SHA256", timeStamp, scope, await sha256Hex(canonicalRequest)].join("\n");
@@ -182,93 +249,161 @@ async function assinarR2(method, url, body) {
   };
 }
 
-function r2Endpoint(key = "") {
-  const r2 = lerR2();
-  return `https://${r2.accountId}.r2.cloudflarestorage.com/${r2.bucket}${key ? "/" + key : ""}`;
-}
-
-function r2PublicoUrl(key) {
-  const r2 = lerR2();
-  if (!r2.publicUrl) return r2Endpoint(key);
-  return r2.publicUrl.replace(/\/$/, "") + "/" + key;
-}
-
-async function subirParaR2(file, key) {
-  const url = r2Endpoint(key);
-  const body = new Uint8Array(await file.arrayBuffer());
-  const headers = await assinarR2("PUT", url, body);
-  headers["Content-Type"] = file.type || "audio/mpeg";
-  const resp = await fetch(url, { method: "PUT", headers, body });
-  if (!resp.ok) {
-    const txt = await resp.text().catch(() => "");
-    throw new Error(`R2 ${resp.status}: ${txt.slice(0, 300)}`);
+async function requisitarR2(r2, metodo, url, body, tipo) {
+  const headers = await assinarR2(r2, metodo, url, body, tipo);
+  let resposta;
+  try {
+    resposta = await fetch(url, { method: metodo, headers, body });
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error(`Não consegui acessar o R2. Verifique a conexão e o CORS do bucket para ${location.origin}.`);
+    throw e;
   }
-  return r2PublicoUrl(key);
+  if (!resposta.ok) {
+    const xml = new DOMParser().parseFromString(await resposta.text(), "application/xml");
+    const mensagem = xml.getElementsByTagNameNS("*", "Message")[0]?.textContent;
+    throw new Error(`R2 ${resposta.status}${mensagem ? `: ${mensagem}` : ""}`);
+  }
+  return resposta;
 }
 
-async function listarR2(prefix = "") {
-  const r2 = lerR2();
-  if (!r2.accountId || !r2.bucket) throw new Error("R2 não configurado.");
-  const url = new URL(r2Endpoint());
-  url.searchParams.set("list-type", "2");
-  url.searchParams.set("max-keys", "1000");
-  if (prefix) url.searchParams.set("prefix", prefix);
-  const headers = await assinarR2("GET", url.toString(), null);
-  const resp = await fetch(url.toString(), { headers });
-  if (!resp.ok) throw new Error(`R2 ${resp.status}`);
-  const xml = await resp.text();
-  return [...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]);
+async function subirParaR2(r2, file, chave) {
+  validarCredenciaisR2(r2);
+  const publica = r2UrlDoObjeto(basePublicaR2(r2), chave);
+  const url = r2UrlDoObjeto(r2Endpoint(r2), chave);
+  const body = new Uint8Array(await file.arrayBuffer());
+  await requisitarR2(r2, "PUT", url, body, file.type || "audio/mpeg");
+  if (!await lerDuracaoDaUrl(publica.href, true)) throw new Error("O arquivo chegou ao R2, mas a rádio não conseguiu lê-lo pela URL pública. Confira o acesso público e o CORS para reprodução.");
+  return publica.href;
+}
+
+async function listarR2(r2, prefixo) {
+  validarCredenciaisR2(r2);
+  const chaves = [];
+  const tokensRecebidos = new Set();
+  let token;
+  do {
+    const url = r2Endpoint(r2);
+    const parametros = new URLSearchParams({ "list-type": "2", "max-keys": "1000", prefix: prefixo });
+    if (token) parametros.set("continuation-token", token);
+    parametros.sort();
+    url.search = [...parametros].map(([k, v]) => `${codificarR2(k)}=${codificarR2(v)}`).join("&");
+    const resposta = await requisitarR2(r2, "GET", url);
+    const xml = new DOMParser().parseFromString(await resposta.text(), "application/xml");
+    if (xml.documentElement.localName !== "ListBucketResult") throw new Error("O R2 retornou uma listagem inválida.");
+    for (const chave of xml.getElementsByTagNameNS("*", "Key")) chaves.push(chave.textContent);
+    if (xml.getElementsByTagNameNS("*", "IsTruncated")[0]?.textContent !== "true") break;
+    token = xml.getElementsByTagNameNS("*", "NextContinuationToken")[0]?.textContent;
+    if (!token || tokensRecebidos.has(token)) throw new Error("Não consegui continuar a listagem do R2.");
+    tokensRecebidos.add(token);
+  } while (token);
+  return chaves;
 }
 
 $("#testarR2").addEventListener("click", async () => {
+  const botao = $("#testarR2");
+  botao.disabled = true;
   try {
-    const keys = await listarR2("audio/");
-    toast(`R2 conectado. ${keys.length} arquivo(s) em audio/.`);
+    const r2 = lerR2();
+    const publica = basePublicaR2(r2);
+    const chaves = await listarR2(r2, "audio/");
+    const audio = chaves.find((chave) => FORMATO_AUDIO_R2.test(chave));
+    if (audio && !await lerDuracaoDaUrl(r2UrlDoObjeto(publica, audio).href, true)) {
+      throw new Error("O bucket respondeu à listagem, mas não consegui ler o áudio pela URL pública. Confira o acesso público, o formato do arquivo e o CORS.");
+    }
+    toast(audio ? `R2 conectado e áudio público acessível. ${chaves.length} arquivo(s) em audio/.` : "R2 conectado. Envie um áudio para verificar a reprodução pela URL pública.", 5000);
   } catch (e) {
     toast("R2: " + e.message, 5000);
+  } finally {
+    botao.disabled = false;
   }
 });
 
+function chaveDaFaixaR2(arquivo, publica, privada) {
+  if (!arquivo) return null;
+  if (arquivo.startsWith(PREFIXO_MUSICAS_R2)) return arquivo;
+  try {
+    const url = new URL(arquivo);
+    for (const base of [publica, privada]) {
+      const prefixo = `${base.pathname.replace(/\/+$/, "")}/`;
+      if (url.origin === base.origin && url.pathname.startsWith(prefixo)) {
+        const chave = decodeURIComponent(url.pathname.slice(prefixo.length));
+        if (chave.startsWith(PREFIXO_MUSICAS_R2)) return chave;
+      }
+    }
+  } catch { /* preserva caminhos legados que não são do bucket */ }
+  return null;
+}
+
 /* Importar músicas listando R2 */
 $("#importarR2").addEventListener("click", async () => {
-  const r2 = lerR2();
-  if (!r2.accountId || !r2.bucket) {
-    toast("Configure o R2 em Configurações primeiro.");
+  if ($("#publicarAgora").disabled) {
+    toast("Aguarde a publicação antes de importar arquivos do R2.");
     return;
   }
+  const botao = $("#importarR2");
+  botao.disabled = true;
+  const rotulo = botao.textContent;
+  botao.textContent = "Importando…";
   try {
-    const keys = await listarR2("audio/musicas/");
-    const mp3s = keys.filter((k) => /\.(mp3|m4a|ogg|wav|aac)$/i.test(k));
-    if (!mp3s.length) { toast("Nenhum MP3 encontrado em audio/musicas/ no R2."); return; }
-    const jaExistentes = new Set(estado.musicas.map((m) => {
-      if (m.arquivo && m.arquivo.startsWith("http")) {
-        const u = new URL(m.arquivo);
-        return u.pathname.replace(/^\/[^/]+\//, ""); // remove bucket prefix
-      }
-      return m.arquivo;
-    }));
-    let n = 0;
-    for (const key of mp3s) {
-      if (jaExistentes.has(key)) continue;
-      const pubUrl = r2PublicoUrl(key);
-      const titulo = tituloDoArquivo(key.replace(/^audio\/musicas\//, ""));
-      const id = idUnico(titulo, estado.musicas);
-      estado.musicas.push({ id, titulo, artista: "", genero: "", modelo: "Suno", prompt: "", arquivo: pubUrl, duracao: 0, ativa: true, adicionadaEm: new Date().toISOString().slice(0, 10) });
-      n++;
+    const r2 = lerR2();
+    const publica = basePublicaR2(r2);
+    const privada = r2Endpoint(r2);
+    const chaves = await listarR2(r2, PREFIXO_MUSICAS_R2);
+    const audios = [...new Set(chaves)].filter((chave) => chave.startsWith(PREFIXO_MUSICAS_R2) && FORMATO_AUDIO_R2.test(chave));
+    if (!audios.length) { toast("Nenhum áudio encontrado em audio/musicas/ no R2."); return; }
+
+    const cadastradas = new Map();
+    for (const musica of estado.musicas) {
+      const chave = chaveDaFaixaR2(musica.arquivo, publica, privada);
+      if (chave && !cadastradas.has(chave)) cadastradas.set(chave, musica);
     }
-    if (n) { renderizarMusicas(); mudou(); toast(`${n} música(s) importada(s) do R2. Complete duração, gênero e prompt em Editar.`, 5000); }
-    else toast("Todas as músicas do R2 já estão cadastradas.");
+    const candidatas = audios.filter((chave) => {
+      const musica = cadastradas.get(chave);
+      return !musica || (musica.arquivo.startsWith("http") &&
+        (!(Number(musica.duracao) > 0) || musica.arquivo.startsWith(`${privada.href}/`)));
+    });
+
+    let importadas = 0, recuperadas = 0, falhas = 0;
+    for (let inicio = 0; inicio < candidatas.length; inicio += 4) {
+      const lote = await Promise.all(candidatas.slice(inicio, inicio + 4).map(async (chave) => {
+        const url = r2UrlDoObjeto(publica, chave).href;
+        return { chave, url, duracao: await lerDuracaoDaUrl(url, true) };
+      }));
+      for (const { chave, url, duracao } of lote) {
+        if (!duracao) { falhas++; continue; }
+        const existente = cadastradas.get(chave);
+        if (existente) {
+          if (!estado.musicas.includes(existente) || chaveDaFaixaR2(existente.arquivo, publica, privada) !== chave) continue;
+          existente.arquivo = url;
+          existente.duracao = duracao;
+          recuperadas++;
+          continue;
+        }
+        if (estado.musicas.some((m) => chaveDaFaixaR2(m.arquivo, publica, privada) === chave)) continue;
+        const titulo = tituloDoArquivo(chave.split("/").at(-1));
+        const id = idUnico(titulo, estado.musicas);
+        estado.musicas.push({ id, titulo, artista: "", genero: "", modelo: "Suno", prompt: "", arquivo: url, duracao, ativa: true, adicionadaEm: new Date().toISOString().slice(0, 10) });
+        importadas++;
+      }
+    }
+    if (importadas || recuperadas) { renderizarMusicas(); mudou(); }
+    if (!candidatas.length) { toast("Todas as músicas do R2 já estão cadastradas."); return; }
+    const resumo = [`${importadas} importada(s)`, `${recuperadas} atualizada(s)`];
+    if (falhas) resumo.push(`${falhas} sem áudio público acessível. Verifique a URL pública, o formato e o CORS.`);
+    toast(`R2: ${resumo.join(" · ")}`, 6500);
   } catch (e) {
-    toast("Erro ao listar R2: " + e.message, 5000);
+    toast("R2: " + e.message, 5500);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = rotulo;
   }
 });
 
 /* upload de áudio: R2 se configurado, senão GitHub */
 async function enviarAudio(file, caminhoGithub) {
   const r2 = lerR2();
-  if (r2.accountId && r2.bucket && r2.accessKeyId && r2.secretAccessKey) {
-    const key = caminhoGithub; // ex: audio/musicas/nome.mp3
-    return { tipo: "r2", url: await subirParaR2(file, key) };
+  if (usaR2(r2)) {
+    return { tipo: "r2", url: await subirParaR2(r2, file, caminhoGithub) };
   }
   if (file.size > 95 * 1048576) throw new Error("Arquivo maior que 95 MB. Configure o R2 ou converta para MP3.");
   guardarArquivo(caminhoGithub, file);
@@ -479,9 +614,9 @@ previa.addEventListener("ended", () => { if (botaoOuvindo) botaoOuvindo.textCont
 
 function camposMusica(m = {}) {
   const novo = !m.id;
-  const usaR2 = lerR2().accountId;
+  const enviarR2 = usaR2();
   return `
-    <label>Arquivo de áudio ${novo ? "(obrigatório)" : "(envie outro só se quiser trocar)"}${usaR2 ? " · será enviado ao R2" : ""}<input type="file" name="arquivo" accept="audio/*" ${novo ? "required" : ""}></label>
+    <label>Arquivo de áudio ${novo ? "(obrigatório)" : "(envie outro só se quiser trocar)"}${enviarR2 ? " · armazenamento R2" : ""}<input type="file" name="arquivo" accept="audio/*" ${novo ? "required" : ""}></label>
     <div class="duas">
       <label>Título<input name="titulo" value="${escapar(m.titulo || "")}" required></label>
       <label>Artista (persona de IA)<input name="artista" value="${escapar(m.artista || "")}" placeholder="Ex.: Nuvem Neural"></label>
@@ -754,9 +889,9 @@ function camposPrograma(p = {}) {
 }
 
 function camposEpisodio(ep = {}) {
-  const usaR2 = lerR2().accountId;
+  const enviarR2 = usaR2();
   return `
-    <label>Arquivo de áudio ${ep.id ? "(opcional: envie outro para trocar)" : "(obrigatório)"}${usaR2 ? " · será enviado ao R2" : ""}<input type="file" name="arquivo" accept="audio/*" ${ep.id ? "" : "required"}></label>
+    <label>Arquivo de áudio ${ep.id ? "(opcional: envie outro para trocar)" : "(obrigatório)"}${enviarR2 ? " · armazenamento R2" : ""}<input type="file" name="arquivo" accept="audio/*" ${ep.id ? "" : "required"}></label>
     <label>Título<input name="titulo" value="${escapar(ep.titulo || "")}" required></label>
     <label class="check"><input type="checkbox" name="ativa" ${ep.ativa !== false ? "checked" : ""}> No ar</label>`;
 }
@@ -1129,6 +1264,7 @@ function base64DeBytes(bytes) {
 }
 
 async function publicar() {
+  if ($("#importarR2").disabled) { toast("Aguarde a importação do R2 antes de publicar."); return; }
   const p = pendencias();
   if (!p.length) { toast("Nada para publicar."); return; }
   const cfg = lerGithub();
@@ -1222,6 +1358,8 @@ async function iniciar() {
   preencherGithub();
   preencherFormR2();
   const dados = (await carregarDoGithub()) || (await carregarDados());
+  padraoR2 = Object.fromEntries(["accountId", "bucket", "publicUrl"].map((k) => [k, dados.config?.r2?.[k] || ""]));
+  preencherFormR2();
   original = clonar({
     config: dados.config || {},
     musicas: dados.musicas || [],
