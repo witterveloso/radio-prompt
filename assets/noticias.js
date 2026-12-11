@@ -21,7 +21,7 @@ function iniciar(lista) {
   const aba = { prompt: $("abaPrompt"), giro: $("abaGiro") };
   const pontos = $("giroPontos");
 
-  abas.hidden = false;
+  abas.hidden = true;
   secao.classList.add("com-abas");
 
   pontos.innerHTML = lista.map((_, k) => `<button type="button" data-i="${k}" aria-label="Notícia ${k + 1}"></button>`).join("");
@@ -65,9 +65,7 @@ function iniciar(lista) {
   giro.addEventListener("mouseenter", () => { pausado = true; clearInterval(timer); });
   giro.addEventListener("mouseleave", () => { pausado = false; reiniciar(); });
 
-  let inicial = "prompt";
-  try { inicial = sessionStorage.getItem("radioPrompt.painel") || "prompt"; } catch {}
-  mostrar(inicial === "giro" ? "giro" : "prompt");
+  mostrar("giro");
 }
 
 carregar().then(iniciar);
