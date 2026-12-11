@@ -387,3 +387,9 @@ dialog { max-height: calc(100dvh - 32px); }
   .identidade-card { padding: 13px; }
   .filtros input[type=search] { min-width: 100%; }
 }
+
+.tabela th.sel, .tabela td.sel { width: 36px; padding-right: 0; }
+.tabela .sel input { width: 16px; height: 16px; accent-color: var(--ciano, #35e0ff); cursor: pointer; }
+.barra-selecao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); }
+.barra-selecao[hidden] { display: none; }
+.barra-selecao span { margin-right: auto; font-weight: 600; }

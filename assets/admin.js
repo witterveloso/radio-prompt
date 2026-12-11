@@ -534,6 +534,19 @@ function capaEl(m) {
   return c;
 }
 
+const selMusicas = new Set();
+
+function atualizarSelecaoMusicas(visiveis = []) {
+  for (const m of [...selMusicas]) if (!estado.musicas.includes(m)) selMusicas.delete(m);
+  const n = selMusicas.size;
+  $("#barraSelecaoMusicas").hidden = n === 0;
+  $("#contSelecionadas").textContent = `${n} ${n === 1 ? "selecionada" : "selecionadas"}`;
+  const todas = $("#selTodasMusicas");
+  const marcadas = visiveis.filter((m) => selMusicas.has(m)).length;
+  todas.checked = visiveis.length > 0 && marcadas === visiveis.length;
+  todas.indeterminate = marcadas > 0 && marcadas < visiveis.length;
+}
+
 function renderizarMusicas() {
   const busca = normalizarGenero($("#buscaMusica").value);
   const fg = $("#filtroGenero").value;
@@ -554,13 +567,15 @@ function renderizarMusicas() {
     .reverse();
 
   const tb = $("#tabelaMusicas");
-  if (!lista.length) { tb.innerHTML = `<tr><td colspan="7" class="vazio">Nenhuma música por aqui. Clique em Nova música ou arraste seus MP3.</td></tr>`; return; }
+  const visiveis = lista.map(({ m }) => m);
+  if (!lista.length) { tb.innerHTML = `<tr><td colspan="8" class="vazio">Nenhuma música por aqui. Clique em Nova música ou arraste seus MP3.</td></tr>`; atualizarSelecaoMusicas(visiveis); return; }
   tb.innerHTML = "";
   for (const { m, i } of lista) {
     const tr = document.createElement("tr");
     const nova = arquivosNovos.has(m.arquivo);
     const noR2 = m.arquivo && m.arquivo.startsWith("http");
     tr.innerHTML = `
+      <td class="sel"><input type="checkbox" data-sel="${i}" aria-label="Selecionar ${escapar(m.titulo)}" ${selMusicas.has(m) ? "checked" : ""}></td>
       <td class="c"></td>
       <td class="t"><b>${escapar(m.titulo)}${nova ? `<span class="novo">novo</span>` : ""}${noR2 ? `<span class="novo" style="color:var(--lilas);border-color:#b9a6ff55">R2</span>` : ""}</b><span>${escapar(m.artista || "Artista não informado")}</span><div class="p" title="${escapar(m.prompt || "")}">${escapar(m.prompt || "sem prompt")}</div></td>
       <td>${m.genero ? `<span class="tag">${escapar(m.genero)}</span>` : `<span class="tag zero">sem gênero</span>`}</td>
@@ -575,7 +590,34 @@ function renderizarMusicas() {
     tr.querySelector(".c").appendChild(capaEl(m));
     tb.appendChild(tr);
   }
+  atualizarSelecaoMusicas(visiveis);
 }
+
+function excluirMusicaDoEstado(m) {
+  if (!m.arquivo?.startsWith("http")) descartarArquivo(m.arquivo);
+  if (m.capa) atualizarCapa(m, null);
+  estado.musicas.splice(estado.musicas.indexOf(m), 1);
+  selMusicas.delete(m);
+}
+
+$("#selTodasMusicas").addEventListener("change", (e) => {
+  const busca = normalizarGenero($("#buscaMusica").value);
+  const fg = $("#filtroGenero").value;
+  const visiveis = estado.musicas
+    .filter((m) => !fg || (fg === "__sem" ? !m.genero : normalizarGenero(m.genero) === normalizarGenero(fg)))
+    .filter((m) => !busca || normalizarGenero(`${m.titulo} ${m.artista} ${m.prompt}`).includes(busca));
+  for (const m of visiveis) e.target.checked ? selMusicas.add(m) : selMusicas.delete(m);
+  renderizarMusicas();
+});
+$("#limparSelecaoMusicas").addEventListener("click", () => { selMusicas.clear(); renderizarMusicas(); });
+$("#excluirSelecionadas").addEventListener("click", () => {
+  const alvo = [...selMusicas];
+  if (!alvo.length) return;
+  if (!confirm(`Excluir ${alvo.length} ${alvo.length === 1 ? "faixa" : "faixas"}? Elas saem da programação ao publicar.`)) return;
+  alvo.forEach(excluirMusicaDoEstado);
+  renderizarMusicas(); mudou();
+  toast(`${alvo.length} ${alvo.length === 1 ? "faixa excluída" : "faixas excluídas"}. Clique em Publicar para aplicar.`);
+});
 
 $("#tabelaMusicas").addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -585,13 +627,21 @@ $("#tabelaMusicas").addEventListener("click", (e) => {
   if (b.dataset.excluir !== undefined) {
     const m = estado.musicas[b.dataset.excluir];
     if (!confirm(`Excluir "${m.titulo}"?`)) return;
-    if (!m.arquivo?.startsWith("http")) descartarArquivo(m.arquivo);
-    if (m.capa) atualizarCapa(m, null);
-    estado.musicas.splice(Number(b.dataset.excluir), 1);
+    excluirMusicaDoEstado(m);
     renderizarMusicas(); mudou();
   }
 });
 $("#tabelaMusicas").addEventListener("change", (e) => {
+  if (e.target.dataset.sel !== undefined) {
+    const m = estado.musicas[e.target.dataset.sel];
+    e.target.checked ? selMusicas.add(m) : selMusicas.delete(m);
+    const busca = normalizarGenero($("#buscaMusica").value);
+    const fg = $("#filtroGenero").value;
+    atualizarSelecaoMusicas(estado.musicas
+      .filter((x) => !fg || (fg === "__sem" ? !x.genero : normalizarGenero(x.genero) === normalizarGenero(fg)))
+      .filter((x) => !busca || normalizarGenero(`${x.titulo} ${x.artista} ${x.prompt}`).includes(busca)));
+    return;
+  }
   const i = e.target.dataset.ativa;
   if (i === undefined) return;
   estado.musicas[i].ativa = e.target.checked;

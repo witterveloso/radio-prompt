@@ -158,9 +158,14 @@
           <input type="search" id="buscaMusica" aria-label="Buscar músicas" placeholder="Buscar por título, artista ou prompt">
           <select id="filtroGenero" aria-label="Filtrar por gênero"><option value="">Todos os gêneros</option></select>
         </div>
+        <div class="barra-selecao" id="barraSelecaoMusicas" hidden>
+          <span id="contSelecionadas">0 selecionadas</span>
+          <button type="button" class="btn mini" id="limparSelecaoMusicas">Limpar seleção</button>
+          <button type="button" class="btn mini perigo" id="excluirSelecionadas">Excluir selecionadas</button>
+        </div>
         <div class="tabela-wrap">
           <table class="tabela">
-            <thead><tr><th></th><th>Faixa</th><th>Gênero</th><th>Duração</th><th>Modelo</th><th>No ar</th><th></th></tr></thead>
+            <thead><tr><th class="sel"><input type="checkbox" id="selTodasMusicas" aria-label="Selecionar todas as faixas listadas"></th><th></th><th>Faixa</th><th>Gênero</th><th>Duração</th><th>Modelo</th><th>No ar</th><th></th></tr></thead>
             <tbody id="tabelaMusicas"></tbody>
           </table>
         </div>
