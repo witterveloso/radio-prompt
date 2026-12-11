@@ -153,5 +153,46 @@
 
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
   <script type="module" src="assets/player.js?v=neon"></script>
+
+  <div class="mini-player" id="miniPlayer" hidden>
+    <img class="mini-capa" id="miniCapa" src="assets/radio-logo.webp" alt="" width="44" height="44">
+    <div class="mini-info">
+      <strong id="miniTitulo">Rádio Prompt</strong>
+      <span id="miniArtista">Ao vivo</span>
+    </div>
+    <button type="button" class="mini-play" id="miniPlay" aria-label="Ouvir ao vivo">
+      <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+      <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM14 5h4v14h-4z"/></svg>
+    </button>
+  </div>
+  <script>
+  (function () {
+    var mini = document.getElementById("miniPlayer"), hero = document.querySelector(".player");
+    if (!mini || !hero) return;
+    var $ = function (id) { return document.getElementById(id); };
+    var principal = $("botaoPlay");
+    function copiar() {
+      $("miniTitulo").textContent = $("faixaTitulo").textContent;
+      $("miniArtista").textContent = $("faixaArtista").textContent;
+      var img = $("capaImg");
+      $("miniCapa").src = (!img.hidden && img.getAttribute("src")) ? img.getAttribute("src") : "assets/radio-logo.webp";
+      var tocando = document.body.classList.contains("tocando");
+      $("miniPlay").setAttribute("aria-label", tocando ? "Pausar" : "Ouvir ao vivo");
+      $("miniPlay").disabled = principal.disabled;
+    }
+    $("miniPlay").addEventListener("click", function () { principal.click(); });
+    var obs = new MutationObserver(copiar);
+    ["faixaTitulo", "faixaArtista"].forEach(function (id) { obs.observe($(id), { childList: true, characterData: true, subtree: true }); });
+    obs.observe($("capaImg"), { attributes: true, attributeFilter: ["src", "hidden"] });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    obs.observe(principal, { attributes: true, attributeFilter: ["disabled"] });
+    var visivel = true;
+    function aplicar() { mini.hidden = visivel; document.body.classList.toggle("com-mini", !visivel); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (e) { visivel = e[0].isIntersecting || e[0].boundingClientRect.top > 0; aplicar(); }, { threshold: 0 }).observe(hero);
+    }
+    copiar();
+  })();
+  </script>
 </body>
 </html>

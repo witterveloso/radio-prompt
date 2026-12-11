@@ -369,3 +369,27 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   #progressoFill { transition: none; }
 }
+
+/* ---------- Mini-player fixo (celular) ---------- */
+.mini-player { display: none; }
+@media (max-width: 690px) {
+  .mini-player:not([hidden]) {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 46px; align-items: center; gap: 11px;
+    position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom, 0px)); z-index: 40;
+    padding: 8px 10px; border: 1px solid #2c5b73; border-radius: 16px;
+    background: #0c1424ee; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 34px #02060fcc, 0 0 0 1px #35e0ff1f inset;
+  }
+  .mini-capa { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #18263d; }
+  .mini-info { min-width: 0; display: grid; gap: 1px; }
+  .mini-info strong { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-info span { font-size: .76rem; color: var(--suave, #9fb3c8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-play { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: #35e0ff; color: #04131c; cursor: pointer; }
+  .mini-play:disabled { opacity: .5; }
+  .mini-play svg { width: 22px; height: 22px; fill: currentColor; }
+  .mini-play .ic-pause { display: none; }
+  body.tocando .mini-play .ic-play { display: none; }
+  body.tocando .mini-play .ic-pause { display: block; }
+  body.com-mini .rodape, body.com-mini footer { padding-bottom: 86px; }
+  body.com-mini { padding-bottom: 8px; }
+}
