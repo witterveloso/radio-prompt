@@ -393,3 +393,36 @@ img { display: block; max-width: 100%; }
   body.com-mini .rodape, body.com-mini footer { padding-bottom: 86px; }
   body.com-mini { padding-bottom: 8px; }
 }
+
+/* ---------- Giro Prompt (notícias e curiosidades) ---------- */
+.terminal.com-abas { grid-template-rows: auto auto; }
+.terminal-abas { grid-column: 1 / -1; display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--borda); background: #0b111d; border-radius: 0 0 15px 15px; }
+.terminal-abas[hidden] { display: none; }
+.terminal-abas button { padding: 7px 13px; border: 1px solid var(--borda); border-radius: 999px; background: transparent; color: var(--suave); font: 600 .74rem var(--sans, inherit); cursor: pointer; min-height: 34px; }
+.terminal-abas button[aria-selected="true"] { color: #04131c; background: #35e0ff; border-color: #35e0ff; }
+.terminal.modo-giro .terminal-intro, .terminal.modo-giro .terminal-conteudo { display: none; }
+.giro { display: grid; grid-template-columns: minmax(205px, .45fr) minmax(0, 1fr); min-width: 0; grid-column: 1 / -1; }
+.giro[hidden] { display: none; }
+.giro-intro { display: flex; align-items: center; gap: 12px; padding: 17px 20px; }
+.giro-intro h2 { margin: 0; font-size: .95rem; letter-spacing: -.02em; font-weight: 800; }
+.giro-intro p { margin: 2px 0 0; color: var(--suave); font-size: .72rem; }
+.giro-conteudo { display: grid; gap: 8px; min-width: 0; padding: 14px 17px; border-left: 1px solid var(--borda); background: #0d1423; }
+.giro-categoria { justify-self: start; padding: 3px 9px; border: 1px solid #2b5265; border-radius: 999px; color: #9ceef8; font: .66rem var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.giro-texto { display: grid; gap: 4px; min-height: 4.6em; animation: giroEntra .45s ease; }
+.giro-texto strong { font-size: 1rem; letter-spacing: -.01em; }
+.giro-texto span { color: #dce2f5; font-size: .86rem; line-height: 1.55; }
+.giro-texto a { justify-self: start; color: var(--ciano, #35e0ff); font-size: .8rem; font-weight: 700; }
+.giro-controles { display: flex; align-items: center; gap: 10px; }
+.giro-seta { width: 34px; height: 34px; border: 1px solid var(--borda); border-radius: 50%; background: transparent; color: var(--texto); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.giro-pontos { display: flex; gap: 6px; flex-wrap: wrap; }
+.giro-pontos button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: #2a3a55; cursor: pointer; }
+.giro-pontos button.ativo { background: #35e0ff; }
+@keyframes giroEntra { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (max-width: 690px) {
+  .giro { grid-template-columns: minmax(0, 1fr); }
+  .giro-intro { padding: 11px 12px; }
+  .giro-conteudo { border-left: 0; border-top: 1px solid var(--borda); padding: 11px 12px; }
+  .terminal-abas { padding: 8px 10px; }
+  .terminal-abas button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .giro-texto { animation: none; } }

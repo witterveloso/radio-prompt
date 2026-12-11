@@ -96,6 +96,25 @@
         <span class="terminal-modelo" id="faixaModelo">IA</span>
         <pre class="terminal-corpo" id="promptTexto">Carregando o prompt…</pre>
       </div>
+      <div class="giro" id="giro" hidden>
+        <div class="giro-intro">
+          <span class="terminal-icone" aria-hidden="true">&#9679;</span>
+          <div><h2>Giro Prompt</h2><p>Notícias, curiosidades e atualidades.</p></div>
+        </div>
+        <div class="giro-conteudo">
+          <span class="giro-categoria" id="giroCategoria"></span>
+          <div class="giro-texto" id="giroTexto" aria-live="off"></div>
+          <div class="giro-controles">
+            <button type="button" class="giro-seta" id="giroAnterior" aria-label="Notícia anterior">&#8249;</button>
+            <span class="giro-pontos" id="giroPontos"></span>
+            <button type="button" class="giro-seta" id="giroProxima" aria-label="Próxima notícia">&#8250;</button>
+          </div>
+        </div>
+      </div>
+      <div class="terminal-abas" id="terminalAbas" role="tablist" aria-label="Painel de informações" hidden>
+        <button type="button" role="tab" id="abaPrompt" aria-selected="true" aria-controls="promptTexto">Prompt no ar</button>
+        <button type="button" role="tab" id="abaGiro" aria-selected="false" aria-controls="giro">Giro Prompt</button>
+      </div>
     </section>
 
     <section class="faixas" aria-label="Sequência da programação">
@@ -153,6 +172,7 @@
 
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
   <script type="module" src="assets/player.js?v=neon"></script>
+  <script type="module" src="assets/noticias.js?v=1"></script>
 
   <div class="mini-player" id="miniPlayer" hidden>
     <img class="mini-capa" id="miniCapa" src="assets/radio-logo.webp" alt="" width="44" height="44">

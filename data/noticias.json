@@ -1,0 +1,26 @@
+[
+  {
+    "id": "boas-vindas",
+    "categoria": "Sobre a rádio",
+    "titulo": "A rádio que pensa o futuro",
+    "texto": "Toda a programação musical da Rádio Prompt é criada por inteligência artificial. Cada faixa nasce de um prompt, e você pode ler o texto que deu origem ao que está ouvindo.",
+    "link": "",
+    "ativa": true
+  },
+  {
+    "id": "curiosidade-prompt",
+    "categoria": "Curiosidade",
+    "titulo": "Um prompt vale mais que mil acordes",
+    "texto": "Os geradores de música por IA transformam uma descrição em texto em uma faixa completa, com instrumentos, ritmo e até voz. Quanto mais específico o prompt, mais a música se parece com o que você imaginou.",
+    "link": "",
+    "ativa": true
+  },
+  {
+    "id": "cafe-algoritmo",
+    "categoria": "Sobre a rádio",
+    "titulo": "Café com o Algoritmo",
+    "texto": "Gepetex, Craudião e Jeminete conversam sobre tecnologia, inteligência artificial e cultura digital, com humor e café na mesa.",
+    "link": "",
+    "ativa": true
+  }
+]

@@ -27,6 +27,7 @@
         <button type="button" class="aba" id="tab-programas" data-aba="programas" role="tab" aria-selected="false" aria-controls="aba-programas" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg><span>Programas</span></button>
         <button type="button" class="aba" id="tab-grade" data-aba="grade" role="tab" aria-selected="false" aria-controls="aba-grade" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg><span>Grade</span></button>
         <button type="button" class="aba" id="tab-simulador" data-aba="simulador" role="tab" aria-selected="false" aria-controls="aba-simulador" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg><span>Simulador</span></button>
+        <button type="button" class="aba" id="tab-noticias" data-aba="noticias" role="tab" aria-selected="false" aria-controls="aba-noticias" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Zm13 4h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2M8 8h7M8 12h7M8 16h4"/></svg><span>Notícias</span></button>
         <button type="button" class="aba" id="tab-config" data-aba="config" role="tab" aria-selected="false" aria-controls="aba-config" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M9 4h6l.7 2.3 2 .9 2.2-.8 2.1 3.6-1.6 1.9v2.2l1.6 1.9-2.1 3.6-2.2-.8-2 .9L15 22H9l-.7-2.3-2-.9-2.2.8L2 16l1.6-1.9v-2.2L2 10l2.1-3.6 2.2.8 2-.9z" transform="translate(1 0) scale(.92)"/></svg><span>Configurações</span></button>
         <button type="button" class="aba" id="tab-publicar" data-aba="publicar" role="tab" aria-selected="false" aria-controls="aba-publicar" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>Publicar</span></button>
       </div>
@@ -238,6 +239,23 @@
       </section>
 
       <!-- CONFIG -->
+      <!-- NOTÍCIAS -->
+      <section class="painel" id="aba-noticias" role="tabpanel" aria-labelledby="tab-noticias" tabindex="0" hidden>
+        <div class="cabecalho">
+          <div>
+            <h1>Notícias</h1>
+            <p class="sub" id="resumoNoticias">Notícias, curiosidades e atualidades que giram no painel "Giro Prompt" do site.</p>
+          </div>
+          <div class="acoes"><button class="btn primario" id="novaNoticia">Nova notícia</button></div>
+        </div>
+        <div class="tabela-wrap">
+          <table class="tabela">
+            <thead><tr><th>Notícia</th><th>Categoria</th><th>No ar</th><th></th></tr></thead>
+            <tbody id="tabelaNoticias"></tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="painel" id="aba-config" role="tabpanel" aria-labelledby="tab-config" tabindex="0" hidden>
         <div class="cabecalho"><div><h1>Configurações da rádio</h1></div></div>
         <form class="formulario" id="formConfig">

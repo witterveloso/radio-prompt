@@ -13,6 +13,7 @@ const ARQ_DADOS = {
   vinhetas: "data/vinhetas.json",
   grade: "data/grade.json",
   programas: "data/programas.json",
+  noticias: "data/noticias.json",
 };
 const MODELOS = ["Suno", "Udio", "ElevenLabs Music", "Stable Audio", "MusicGen", "Mureka", "Outro"];
 const DIAS_NOMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
@@ -1351,6 +1352,7 @@ async function publicar() {
     if (JSON.stringify(estado.musicas) !== JSON.stringify(original.musicas)) resumo.push("músicas");
     if (JSON.stringify(estado.programas) !== JSON.stringify(original.programas)) resumo.push("programas");
     if (JSON.stringify(estado.grade) !== JSON.stringify(original.grade)) resumo.push("grade");
+    if (JSON.stringify(estado.noticias) !== JSON.stringify(original.noticias)) resumo.push("notícias");
     if (arquivosExcluir.size) resumo.push(`${arquivosExcluir.size} arquivo(s) removido(s)`);
     const commit = await gh("/git/commits", {
       method: "POST",
@@ -1363,7 +1365,7 @@ async function publicar() {
     arquivosExcluir.clear();
     log("Publicado. GitHub Pages atualiza em 1 a 2 minutos; ouvintes recebem a nova grade em até 10 minutos.");
     toast("Publicado com sucesso.");
-    renderizarMusicas(); renderizarVinhetas(); renderizarProgramas(); atualizarPendentes();
+    renderizarMusicas(); renderizarVinhetas(); renderizarProgramas(); renderizarNoticias(); atualizarPendentes();
   } catch (e) {
     log(`Erro: ${e.message}`);
     toast("Publicação falhou. Nada foi alterado.", 4000);
@@ -1382,6 +1384,84 @@ $("#baixarDados").addEventListener("click", () => {
 
 window.addEventListener("beforeunload", (e) => {
   if (estado && pendencias().length) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ---------- notícias (Giro Prompt) ---------- */
+const CATEGORIAS_NOTICIA = ["Notícia", "Curiosidade", "Atualidade", "Sobre a rádio", "Música e IA", "Bastidores"];
+
+function renderizarNoticias() {
+  const lista = estado.noticias || (estado.noticias = []);
+  const ativas = lista.filter((n) => n.ativa !== false).length;
+  $("#resumoNoticias").textContent = lista.length
+    ? `${lista.length} ${lista.length === 1 ? "item cadastrado" : "itens cadastrados"}, ${ativas} no ar. Eles giram no painel "Giro Prompt" do site.`
+    : 'Nenhuma notícia ainda. Clique em "Nova notícia" para começar.';
+  const tb = $("#tabelaNoticias");
+  if (!lista.length) { tb.innerHTML = `<tr><td colspan="4" class="vazio">Nada por aqui. Cadastre notícias, curiosidades e atualidades sobre a rádio.</td></tr>`; return; }
+  tb.innerHTML = "";
+  lista.forEach((n, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="t"><b>${escapar(n.titulo || "(sem título)")}</b><div class="p" title="${escapar(n.texto || "")}">${escapar(n.texto || "")}</div></td>
+      <td><span class="tag">${escapar(n.categoria || "Notícia")}</span></td>
+      <td><label class="chave"><input type="checkbox" ${n.ativa !== false ? "checked" : ""} data-n-ativa="${i}"><span></span></label></td>
+      <td class="td-acoes">
+        <button class="btn mini" data-n-subir="${i}" aria-label="Mover para cima" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn mini" data-n-descer="${i}" aria-label="Mover para baixo" ${i === lista.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn mini" data-n-editar="${i}">Editar</button>
+        <button class="btn mini perigo" data-n-excluir="${i}">Excluir</button>
+      </td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function camposNoticia(n = {}) {
+  return `
+    <label>Título<input name="titulo" value="${escapar(n.titulo || "")}" required maxlength="120" placeholder="Ex.: Uma música criada em 30 segundos"></label>
+    <label>Texto<textarea name="texto" required maxlength="500" placeholder="Conte a notícia ou a curiosidade em poucas linhas.">${escapar(n.texto || "")}</textarea></label>
+    <div class="duas">
+      <label>Categoria<input name="categoria" list="dlCategoriasNoticia" value="${escapar(n.categoria || "Notícia")}"></label>
+      <label>Link (opcional)<input name="link" type="url" value="${escapar(n.link || "")}" placeholder="https://..."></label>
+    </div>
+    <label class="check"><input type="checkbox" name="ativa" ${n.ativa !== false ? "checked" : ""}> No ar (aparece no site)</label>
+    ${datalist("dlCategoriasNoticia", CATEGORIAS_NOTICIA)}`;
+}
+
+function salvarNoticia(fd, existente) {
+  const link = String(fd.get("link") || "").trim();
+  if (link && !/^https?:\/\//i.test(link)) { toast("O link precisa começar com http:// ou https://"); return false; }
+  const dados = {
+    titulo: String(fd.get("titulo") || "").trim(),
+    texto: String(fd.get("texto") || "").trim(),
+    categoria: String(fd.get("categoria") || "").trim() || "Notícia",
+    link,
+    ativa: fd.get("ativa") === "on",
+  };
+  if (existente) Object.assign(existente, dados);
+  else estado.noticias.unshift({ id: idUnico(dados.titulo, estado.noticias), ...dados });
+  renderizarNoticias(); mudou();
+  toast("Notícia salva. Clique em Publicar para colocar no ar.");
+}
+
+$("#novaNoticia").addEventListener("click", () => abrirModal("Nova notícia", camposNoticia(), (fd) => salvarNoticia(fd, null)));
+$("#tabelaNoticias").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const l = estado.noticias;
+  const d = b.dataset;
+  if (d.nEditar !== undefined) { const n = l[d.nEditar]; abrirModal("Editar notícia", camposNoticia(n), (fd) => salvarNoticia(fd, n)); }
+  if (d.nExcluir !== undefined) {
+    const n = l[d.nExcluir];
+    if (!confirm(`Excluir "${n.titulo}"?`)) return;
+    l.splice(Number(d.nExcluir), 1); renderizarNoticias(); mudou();
+  }
+  const mover = (de, para) => { if (para < 0 || para >= l.length) return; l.splice(para, 0, l.splice(de, 1)[0]); renderizarNoticias(); mudou(); };
+  if (d.nSubir !== undefined) mover(Number(d.nSubir), Number(d.nSubir) - 1);
+  if (d.nDescer !== undefined) mover(Number(d.nDescer), Number(d.nDescer) + 1);
+});
+$("#tabelaNoticias").addEventListener("change", (e) => {
+  if (e.target.dataset.nAtiva === undefined) return;
+  estado.noticias[e.target.dataset.nAtiva].ativa = e.target.checked;
+  renderizarNoticias(); mudou();
 });
 
 /* ---------- início ---------- */
@@ -1416,11 +1496,13 @@ async function iniciar() {
     vinhetas: dados.vinhetas || [],
     grade: dados.grade || [],
     programas: dados.programas || [],
+    noticias: dados.noticias || [],
   });
   estado = clonar(original);
   renderizarMusicas();
   renderizarVinhetas();
   renderizarProgramas();
+  renderizarNoticias();
   renderizarGrade();
   renderizarConfig();
   renderizarMarca(estado.config);

@@ -87,14 +87,15 @@ export async function carregarDados(base = "") {
       return padrao;
     }
   };
-  const [config, musicas, vinhetas, grade, programas] = await Promise.all([
+  const [config, musicas, vinhetas, grade, programas, noticias] = await Promise.all([
     pegar("config.json", {}),
     pegar("musicas.json", []),
     pegar("vinhetas.json", []),
     pegar("grade.json", []),
     pegar("programas.json", []),
+    pegar("noticias.json", []),
   ]);
-  return { config, musicas, vinhetas, grade, programas };
+  return { config, musicas, vinhetas, grade, programas, noticias };
 }
 
 /* ---------- programação ---------- */
