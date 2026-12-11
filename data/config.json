@@ -6,5 +6,10 @@
   "aberturaDeBloco": true,
   "instagram": "",
   "whatsapp": "",
-  "email": ""
+  "email": "",
+  "r2": {
+    "accountId": "555b4a54dec3d097c90bc3826983a20a",
+    "bucket": "radioprompt",
+    "publicUrl": "https://pub-97499188992a40308183fe9c49089725.r2.dev"
+  }
 }
