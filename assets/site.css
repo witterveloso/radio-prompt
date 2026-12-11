@@ -143,6 +143,37 @@ img { display: block; max-width: 100%; }
     linear-gradient(transparent, #000 4%, #000 95%, transparent);
   mask-composite: intersect;
 }
+/* ---------- Onda sonora animada (logo e letreiro do estúdio) ---------- */
+.logo-onda { position: relative; display: block; }
+.onda { position: absolute; inset: 0; pointer-events: none; }
+.logo-onda .onda { mix-blend-mode: screen; }
+.onda-estudio { display: none; z-index: 1; }
+.onda i {
+  position: absolute;
+  left: var(--l); top: var(--t); width: var(--w); height: var(--h);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff7af4, #f02ff0 45%, #d61fe6);
+  box-shadow: 0 0 4px #ff4df2, 0 0 11px #f02ff0b3, 0 0 22px #c41fe066;
+  transform-origin: 50% 50%;
+  animation: onda-respira 2.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--d) * -.43s);
+}
+.onda i:first-child, .onda i:last-child { animation-name: onda-ponto; }
+.tocando .onda i { animation-name: onda-pulsa; animation-duration: .62s; }
+.tocando .onda i:nth-child(2) { animation-duration: .48s; }
+.tocando .onda i:nth-child(3) { animation-duration: .71s; }
+.tocando .onda i:nth-child(4) { animation-duration: .54s; }
+.tocando .onda i:nth-child(5) { animation-duration: .66s; }
+.tocando .onda i:first-child, .tocando .onda i:last-child { animation-name: onda-ponto; animation-duration: .9s; }
+@keyframes onda-respira { from { transform: scaleY(.7); opacity: .85; } to { transform: scaleY(1.05); opacity: 1; } }
+@keyframes onda-pulsa {
+  0% { transform: scaleY(.32); }
+  35% { transform: scaleY(1.12); }
+  65% { transform: scaleY(.58); }
+  100% { transform: scaleY(.95); }
+}
+@keyframes onda-ponto { from { transform: scale(.8); opacity: .7; } to { transform: scale(1.15); opacity: 1; } }
+
 .hero-assinatura {
   margin: 6px 0 4px;
   font-size: clamp(1.13rem, 2.25vw, 1.875rem);
@@ -332,13 +363,15 @@ img { display: block; max-width: 100%; }
   .menu { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 6px; font-size: .72rem; }
   .menu a { display: grid; align-items: center; min-height: 42px; }
   .pagina { margin-top: 14px; }
-  .hero { display: block; border-radius: 15px; }
-  .hero-conteudo { padding: 23px 18px 18px; }
+  .hero { display: flex; flex-direction: column; border-radius: 15px; }
+  .hero-conteudo { padding: 0 18px 18px; margin-top: -34px; }
   .hero-conteudo::before { height: 88px; opacity: .53; }
-  .hero h1 { width: min(96%, 345px); margin-bottom: 5px; }
-  .hero-arte { position: absolute; inset: 0 0 auto 30%; height: 215px; }
-  .hero-arte img { object-position: center 48%; opacity: .45; }
-  .hero-arte::after { background: linear-gradient(180deg, transparent, #0c1120 100%), linear-gradient(90deg, #0c1120, #0c11206b 66%, #0c112030); }
+  /* No celular a foto do estúdio faz o papel do logotipo; o título fica só para leitores de tela */
+  .hero h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hero-arte { order: -1; aspect-ratio: 941 / 880; background: none; }
+  .hero-arte img { object-position: center; }
+  .hero-arte::after { background: linear-gradient(180deg, transparent 58%, #0c1120c4 84%, #0c1120 100%); }
+  .onda-estudio { display: block; }
   .hero-texto { max-width: 38ch; margin: 7px 0 13px; }
   .player { max-width: none; padding: 11px; }
   .capa-wrap { width: 50px; height: 50px; }
@@ -368,6 +401,7 @@ img { display: block; max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   #progressoFill { transition: none; }
+  .onda i { animation: none; }
 }
 
 /* ---------- Mini-player fixo (celular) ---------- */
