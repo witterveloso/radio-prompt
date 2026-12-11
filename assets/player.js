@@ -132,7 +132,7 @@ function renderizarGrade(a) {
 const ehCelular = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 function prepararAnalisador() {
-  if (ctxAudio || ehCelular) return;
+  if (ctxAudio || ehCelular || !audio.crossOrigin) return;
   try {
     ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
     const fonte = ctxAudio.createMediaElementSource(audio);
@@ -191,6 +191,16 @@ function pausar() {
 audio.addEventListener("ended", () => { if (tocando) tick(true); });
 audio.addEventListener("error", () => {
   if (!tocando) return;
+  // Se o armazenamento recusar a origem do site (CORS), toca assim mesmo, sem o visualizador.
+  if (audio.crossOrigin) {
+    console.warn("Áudio bloqueado por CORS, tentando sem crossorigin", audio.src);
+    const src = audio.src, t = audio.currentTime;
+    audio.removeAttribute("crossorigin");
+    audio.src = src;
+    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
+    audio.play().catch(() => {});
+    return;
+  }
   console.warn("Falha ao carregar", audio.src);
   setTimeout(() => tocando && tick(true), 3000); // tenta de novo no próximo tique
 });
