@@ -127,8 +127,12 @@ function renderizarGrade(a) {
 }
 
 /* ---------- áudio ---------- */
+// No celular o áudio toca direto pelo <audio>: passar pelo Web Audio deixa o som mudo
+// (botão de silencioso do iPhone, contexto suspenso, tela bloqueada).
+const ehCelular = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 function prepararAnalisador() {
-  if (ctxAudio) return;
+  if (ctxAudio || ehCelular) return;
   try {
     ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
     const fonte = ctxAudio.createMediaElementSource(audio);
