@@ -311,6 +311,34 @@ img { display: block; max-width: 100%; }
     linear-gradient(transparent, #000 5%, #000 95%, transparent);
   mask-composite: intersect;
 }
+/* Onda sonora animada do Café com o Algoritmo */
+.cafe-logo { position: relative; }
+.cafe-onda { position: absolute; inset: 0; pointer-events: none; }
+.cafe-onda i {
+  position: absolute;
+  left: var(--x); top: 78.77%;
+  width: var(--w); height: var(--h);
+  translate: -50% -50%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff8cf6, #f23cf0 45%, #d424e6);
+  box-shadow: 0 0 3px #ff4df2, 0 0 9px #f02ff0b3, 0 0 18px #c41fe066;
+  animation: cafe-onda 1.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -.11s);
+  will-change: transform;
+}
+.cafe-onda i:nth-child(3n) { animation-duration: 1.2s; }
+.cafe-onda i:nth-child(4n+1) { animation-duration: 1.75s; }
+.tocando .cafe-onda i { animation-duration: .8s; }
+.tocando .cafe-onda i:nth-child(3n) { animation-duration: .62s; }
+.tocando .cafe-onda i:nth-child(4n+1) { animation-duration: .95s; }
+.cafe-onda i.p { animation-name: cafe-ponto; }
+@keyframes cafe-ponto { 0%, 100% { transform: scale(.75); opacity: .7; } 50% { transform: scale(1.15); opacity: 1; } }
+@keyframes cafe-onda {
+  0%, 100% { transform: scaleY(.4); opacity: .8; }
+  30% { transform: scaleY(1.15); opacity: 1; }
+  55% { transform: scaleY(.65); }
+  80% { transform: scaleY(1); }
+}
 .cafe-tagline { margin: 9px 0; color: #ffcc83; font-weight: 700; }
 .cafe p:not(.cafe-tagline) { max-width: 43ch; margin-top: 6px; color: var(--suave); }
 .cafe-retratos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; max-width: 370px; }
