@@ -130,24 +130,20 @@ img { display: block; max-width: 100%; }
   mix-blend-mode: screen;
   pointer-events: none;
 }
-.hero h1 {
-  width: min(100%, 435px);
-  margin: 0 0 6px -5px;
-  line-height: 1;
+/* ---------- Onda sonora animada (letreiro do estúdio) ---------- */
+.hero-arte { container-type: size; overflow: hidden; }
+.estudio-quadro {
+  position: absolute; left: 50%; top: 47%;
+  width: max(100cqw, calc(100cqh * 941 / 1672)); aspect-ratio: 941 / 1672;
+  transform: translate(-50%, -47%);
 }
-.hero h1 img {
-  width: 100%;
-  height: auto;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent),
-    linear-gradient(transparent, #000 4%, #000 95%, transparent);
-  mask-composite: intersect;
-}
-/* ---------- Onda sonora animada (logo e letreiro do estúdio) ---------- */
-.logo-onda { position: relative; display: block; }
-.onda { position: absolute; inset: 0; pointer-events: none; }
-.logo-onda .onda { mix-blend-mode: screen; }
-.onda-estudio { display: none; z-index: 1; }
+.estudio-quadro img { object-fit: fill; }
+.onda { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+/* Giro Prompt dentro do destaque (computador) */
+.hero-conteudo .terminal { max-width: 544px; margin-top: 16px; grid-template-columns: minmax(0, 1fr); background: #0e1527e6; }
+.hero-conteudo .giro { grid-template-columns: minmax(0, 1fr); }
+.hero-conteudo .giro-intro, .hero-conteudo .terminal-intro { padding: 12px 15px; }
+.hero-conteudo .giro-conteudo, .hero-conteudo .terminal-conteudo { border-left: 0; border-top: 1px solid var(--borda); border-radius: 0 0 15px 15px; padding: 12px 15px; }
 .onda i {
   position: absolute;
   left: var(--l); top: var(--t); width: var(--w); height: var(--h);
@@ -366,12 +362,9 @@ img { display: block; max-width: 100%; }
   .hero { display: flex; flex-direction: column; border-radius: 15px; }
   .hero-conteudo { padding: 0 18px 18px; margin-top: -34px; }
   .hero-conteudo::before { height: 88px; opacity: .53; }
-  /* No celular a foto do estúdio faz o papel do logotipo; o título fica só para leitores de tela */
-  .hero h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hero-arte { order: -1; aspect-ratio: 941 / 880; background: none; }
-  .hero-arte img { object-position: center; }
+  .estudio-quadro { top: 0; width: 100cqw; transform: translate(-50%, -17.94%); }
   .hero-arte::after { background: linear-gradient(180deg, transparent 58%, #0c1120c4 84%, #0c1120 100%); }
-  .onda-estudio { display: block; }
   .hero-texto { max-width: 38ch; margin: 7px 0 13px; }
   .player { max-width: none; padding: 11px; }
   .capa-wrap { width: 50px; height: 50px; }

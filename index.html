@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=onda">
+  <link rel="stylesheet" href="assets/site.css?v=onda2">
 </head>
 <body>
   <a class="pular" href="#ao-vivo">Ir para o player</a>
@@ -43,14 +43,7 @@
   <main class="pagina">
     <section class="hero" id="ao-vivo" aria-labelledby="tituloRadio" tabindex="-1">
       <div class="hero-conteudo">
-        <h1 id="tituloRadio"><span class="logo-onda"><img src="assets/radio-logo-horizontal-limpo.webp" alt="Rádio Prompt" width="545" height="210" fetchpriority="high"><span class="onda" aria-hidden="true">
-          <i style="--l:74.31%;--t:36.19%;--w:1.83%;--h:5.71%;--d:0"></i>
-          <i style="--l:77.43%;--t:30.48%;--w:1.47%;--h:15.24%;--d:1"></i>
-          <i style="--l:80.73%;--t:28.57%;--w:1.47%;--h:22.86%;--d:2"></i>
-          <i style="--l:83.67%;--t:32.86%;--w:1.28%;--h:11.90%;--d:3"></i>
-          <i style="--l:86.61%;--t:30.00%;--w:1.28%;--h:19.05%;--d:4"></i>
-          <i style="--l:89.54%;--t:36.19%;--w:1.83%;--h:7.14%;--d:5"></i>
-        </span></span></h1>
+        <h1 id="tituloRadio" class="somente-leitor">Rádio Prompt</h1>
         <p class="hero-assinatura">A rádio que pensa o futuro.</p>
         <p class="hero-texto">Música criada por inteligência artificial. Ao vivo, 24 horas por dia.</p>
 
@@ -90,18 +83,17 @@
         <p class="bloco-atual"><span>Na programação</span><strong id="blocoNome">Sintonizando</strong><span id="blocoHora"></span></p>
       </div>
       <figure class="hero-arte">
-        <picture>
-          <source media="(max-width: 690px)" srcset="assets/radio-estudio-celular.webp" width="941" height="880">
-          <img src="assets/radio-estudio.webp" alt="Letreiro em neon da Rádio Prompt com o aviso No ar, em um estúdio com microfone, fones e mesa de som" width="720" height="1280">
-        </picture>
-        <span class="onda onda-estudio" aria-hidden="true">
-          <i style="--l:74.81%;--t:33.07%;--w:1.38%;--h:2.05%;--d:0"></i>
-          <i style="--l:76.94%;--t:30.91%;--w:1.49%;--h:6.25%;--d:1"></i>
-          <i style="--l:79.28%;--t:28.98%;--w:1.70%;--h:10.34%;--d:2"></i>
-          <i style="--l:81.62%;--t:32.27%;--w:1.28%;--h:4.89%;--d:3"></i>
-          <i style="--l:83.85%;--t:32.84%;--w:1.06%;--h:5.34%;--d:4"></i>
-          <i style="--l:85.55%;--t:34.55%;--w:1.49%;--h:2.05%;--d:5"></i>
-        </span>
+        <div class="estudio-quadro">
+          <img src="assets/radio-estudio-limpo.webp" alt="Letreiro em neon da Rádio Prompt com o aviso No ar, em um estúdio com microfone, fones e mesa de som" width="941" height="1672" fetchpriority="high">
+          <span class="onda" aria-hidden="true">
+          <i style="--l:74.81%;--t:35.35%;--w:1.38%;--h:1.08%;--d:0"></i>
+          <i style="--l:76.94%;--t:34.21%;--w:1.49%;--h:3.29%;--d:1"></i>
+          <i style="--l:79.28%;--t:33.19%;--w:1.70%;--h:5.44%;--d:2"></i>
+          <i style="--l:81.62%;--t:34.93%;--w:1.28%;--h:2.57%;--d:3"></i>
+          <i style="--l:83.85%;--t:35.23%;--w:1.06%;--h:2.81%;--d:4"></i>
+          <i style="--l:85.55%;--t:36.12%;--w:1.49%;--h:1.08%;--d:5"></i>
+          </span>
+        </div>
       </figure>
     </section>
 
@@ -188,6 +180,20 @@
     </div>
   </footer>
 
+  <script>
+  // No computador, o Giro Prompt sobe para dentro do destaque, logo abaixo do player
+  (function () {
+    var painel = document.querySelector(".terminal"), destino = document.querySelector(".hero-conteudo"), hero = document.querySelector(".hero");
+    if (!painel || !destino || !hero || !window.matchMedia) return;
+    var mq = window.matchMedia("(min-width: 691px)");
+    function posicionar() {
+      if (mq.matches) destino.appendChild(painel);
+      else hero.after(painel);
+    }
+    posicionar();
+    if (mq.addEventListener) mq.addEventListener("change", posicionar); else mq.addListener(posicionar);
+  })();
+  </script>
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
   <script type="module" src="assets/player.js?v=neon2"></script>
   <script type="module" src="assets/noticias.js?v=2"></script>
