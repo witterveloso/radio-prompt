@@ -393,3 +393,7 @@ dialog { max-height: calc(100dvh - 32px); }
 .barra-selecao { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--borda); border-radius: 10px; background: var(--painel); }
 .barra-selecao[hidden] { display: none; }
 .barra-selecao span { margin-right: auto; font-weight: 600; }
+
+/* Avisos empilhados: um não cobre o outro */
+.pilha-toasts { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 20; pointer-events: none; }
+.pilha-toasts .toast { position: static; transform: none; pointer-events: auto; }

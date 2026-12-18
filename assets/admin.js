@@ -27,11 +27,17 @@ const urlsLocais = new Map();
 
 /* ---------- utilidades ---------- */
 function toast(txt, ms = 2600) {
+  let pilha = document.querySelector(".pilha-toasts");
+  if (!pilha) {
+    pilha = document.createElement("div");
+    pilha.className = "pilha-toasts";
+    document.body.appendChild(pilha);
+  }
   const d = document.createElement("div");
   d.className = "toast";
   d.setAttribute("role", "status");
   d.textContent = txt;
-  document.body.appendChild(d);
+  pilha.appendChild(d);
   setTimeout(() => d.remove(), ms);
 }
 
@@ -788,6 +794,18 @@ $("#novaMusica").addEventListener("click", () => abrirModal("Nova música", camp
 async function adicionarVarias(files) {
   const lista = [...files].filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name));
   if (!lista.length) { toast("Nenhum arquivo de áudio encontrado."); return; }
+  const r2 = lerR2();
+  if (usaR2(r2)) {
+    try { validarCredenciaisR2(r2); basePublicaR2(r2); }
+    catch (e) {
+      toast(`${e.message} Nenhuma música foi enviada.`, 7000);
+      irPara("config", true);
+      $("#formR2")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const vazio = [...($("#formR2")?.elements || [])].find((el) => el.name && CAMPOS_R2.includes(el.name) && !el.value.trim());
+      vazio?.focus();
+      return;
+    }
+  }
   const generoPadrao = $("#filtroGenero").value && $("#filtroGenero").value !== "__sem" ? $("#filtroGenero").value : "";
   let n = 0;
   for (const f of lista) {
@@ -805,7 +823,7 @@ async function adicionarVarias(files) {
     }
   }
   renderizarMusicas(); mudou();
-  toast(`${n} ${n === 1 ? "música adicionada" : "músicas adicionadas"}. Complete gênero e prompt em Editar.`, 4000);
+  if (n) toast(`${n} ${n === 1 ? "música adicionada" : "músicas adicionadas"}. Complete gênero e prompt em Editar.`, 4000);
 }
 $("#enviarMultiplas").addEventListener("click", () => $("#multiplas").click());
 $("#multiplas").addEventListener("change", (e) => { adicionarVarias(e.target.files); e.target.value = ""; });
