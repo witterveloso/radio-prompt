@@ -87,15 +87,16 @@ export async function carregarDados(base = "") {
       return padrao;
     }
   };
-  const [config, musicas, vinhetas, grade, programas, noticias] = await Promise.all([
+  const [config, musicas, vinhetas, grade, programas, noticias, agendamentos] = await Promise.all([
     pegar("config.json", {}),
     pegar("musicas.json", []),
     pegar("vinhetas.json", []),
     pegar("grade.json", []),
     pegar("programas.json", []),
     pegar("noticias.json", []),
+    pegar("agendamentos.json", []),
   ]);
-  return { config, musicas, vinhetas, grade, programas, noticias };
+  return { config, musicas, vinhetas, grade, programas, noticias, agendamentos };
 }
 
 /* ---------- programação ---------- */
@@ -105,7 +106,7 @@ export class Programacao {
     this.desvioRelogio = 0;
   }
 
-  atualizar({ config = {}, musicas = [], vinhetas = [], grade = [], programas = [] }) {
+  atualizar({ config = {}, musicas = [], vinhetas = [], grade = [], programas = [], agendamentos = [] }) {
     this.config = Object.assign(
       { fusoHorario: "America/Sao_Paulo", vinhetaACadaMusicas: 3, aberturaDeBloco: true },
       config
@@ -113,6 +114,7 @@ export class Programacao {
     this.musicas = musicas.filter((m) => m.ativa !== false && Number(m.duracao) > 0);
     this.vinhetas = vinhetas.filter((v) => v.ativa !== false && Number(v.duracao) > 0);
     this.programas = programas.filter((p) => p.ativa !== false);
+    this.agendamentos = (Array.isArray(agendamentos) ? agendamentos : []).filter((a) => a && a.ativo !== false && a.hora);
     this.grade = grade
       .map((b) => ({ ...b, _ini: horaParaSeg(b.inicio), _fim: horaParaSeg(b.fim) || DIA }))
       .sort((a, b) => a._ini - b._ini);
@@ -161,6 +163,32 @@ export class Programacao {
     return pool.length ? pool : this.musicas;
   }
 
+  /* encontra o áudio de um horário fixo (música, vinheta ou episódio) */
+  itemDoAgendamento(a) {
+    if (a.tipo === "vinheta") {
+      const v = this.vinhetas.find((x) => x.id === a.refId);
+      return v ? { tipo: "vinheta", ref: v } : null;
+    }
+    if (a.tipo === "episodio") {
+      const prog = this.programas.find((p) => p.id === a.programaId);
+      const ep = (prog?.episodios || []).find((e) => e.id === a.refId && e.ativa !== false && Number(e.duracao) > 0);
+      return ep ? { tipo: "musica", ref: { ...ep, _episodio: true, artista: prog.apresentador || "" } } : null;
+    }
+    const m = this.musicas.find((x) => x.id === a.refId);
+    return m ? { tipo: "musica", ref: m } : null;
+  }
+
+  /* horários fixos que valem em uma data, já com o áudio encontrado e em ordem */
+  fixosDoDia(data) {
+    const dia = diaDaSemana(data);
+    return this.agendamentos
+      .filter((a) => !a.dias || !a.dias.length || a.dias.includes(dia))
+      .filter((a) => (!a.dataInicio || data >= a.dataInicio) && (!a.dataFim || data <= a.dataFim))
+      .map((a) => ({ ag: a, seg: horaParaSeg(a.hora), item: this.itemDoAgendamento(a) }))
+      .filter((f) => f.item && f.seg < DIA)
+      .sort((x, y) => x.seg - y.seg || String(x.ag.id).localeCompare(String(y.ag.id)));
+  }
+
   /* monta a linha do tempo completa de um dia (00:00 até 24:00) */
   linhaDoDia(data) {
     if (this._cache.has(data)) return this._cache.get(data);
@@ -170,7 +198,8 @@ export class Programacao {
     const temProgramas = this.programas.some((p) =>
       (p.episodios || []).some((e) => e.ativa !== false && Number(e.duracao) > 0)
     );
-    if (!temMusicas && !temProgramas) { this._cache.set(data, linha); return linha; }
+    const fixos = this.fixosDoDia(data);
+    if (!temMusicas && !temProgramas && !fixos.length) { this._cache.set(data, linha); return linha; }
 
     // Filtra blocos pelo dia da semana
     const dia = diaDaSemana(data);
@@ -192,12 +221,66 @@ export class Programacao {
     const sacos = new Map();
     const rodadas = new Map();
     const epIndices = new Map();
-    let t = 0, blocoAtual = null, cont = 0, ultima = null, idxVinheta = 0;
+    let t = 0, blocoAtual = null, cont = 0, ultima = null, idxVinheta = 0, iFixo = 0;
 
-    const empurrar = (tipo, ref, bloco) => {
+    /* próximo horário fixo "na hora exata" ainda não tocado: nada pode passar dele */
+    const limiteExato = () => {
+      for (let k = iFixo; k < fixos.length; k++) if (fixos[k].ag.modo !== "depois") return fixos[k].seg;
+      return Infinity;
+    };
+    /* cabe = termina até a hora marcada, ou passa no máximo 20 s (o finalzinho é cortado) */
+    const TOLERANCIA_CORTE = 20;
+    const cabe = (ref) => t + Math.max(1, Number(ref.duracao)) <= limiteExato() + TOLERANCIA_CORTE;
+    const cabeInteira = (ref) => t + Math.max(1, Number(ref.duracao)) <= limiteExato() + 0.5;
+
+    /* até 15 min antes de um horário fixo exato, escolhe músicas cuja soma termine na hora marcada */
+    let plano = [];
+    const planejar = (bloco, folga) => {
+      const recentes = new Set(linha.slice(-12).map((x) => x.ref.id));
+      let pool = this.poolDoBloco(bloco).filter((m) => !recentes.has(m.id));
+      if (pool.length < 4) pool = this.poolDoBloco(bloco).filter((m) => !ultima || m.id !== ultima.id);
+      pool = embaralhar(pool, aleatorio(`${data}|plano|${Math.round(t)}`));
+      const teto = Math.floor(folga + TOLERANCIA_CORTE);
+      const caminhos = new Map([[0, []]]);
+      for (let k = 0; k < pool.length; k++) {
+        const d = Math.round(Number(pool[k].duracao));
+        if (!(d > 0)) continue;
+        for (const [soma, idx] of [...caminhos]) {
+          const nova = soma + d;
+          if (nova <= teto && !caminhos.has(nova)) caminhos.set(nova, [...idx, k]);
+        }
+      }
+      let melhor = null, nota = Infinity;
+      for (const [soma, idx] of caminhos) {
+        if (!idx.length) continue;
+        const dif = soma - folga;
+        if (dif < -1.5) continue;              // terminaria cedo demais
+        const n = dif < 0 ? -dif : dif * 0.6;  // cortar o finalzinho pesa menos que adiantar
+        if (n < nota) { nota = n; melhor = idx; }
+      }
+      return melhor ? melhor.map((k) => pool[k]) : [];
+    };
+
+
+    const empurrar = (tipo, ref, bloco, extra = {}) => {
       const d = Math.max(1, Number(ref.duracao));
-      linha.push({ tipo, ref, inicio: t, fim: t + d, blocoId: bloco.id, data });
-      t += d;
+      const limite = extra._fixo ? Infinity : limiteExato();
+      const fim = Math.min(t + d, limite);
+      linha.push({ tipo, ref, inicio: t, fim, blocoId: bloco.id, data, ...extra, ...(fim < t + d ? { _cortada: true } : {}) });
+      t = fim;
+    };
+
+    /* toca os horários fixos que já chegaram */
+    const tocarFixos = (bloco) => {
+      let tocou = false;
+      while (iFixo < fixos.length && fixos[iFixo].seg <= t + 0.5) {
+        const f = fixos[iFixo++];
+        empurrar(f.item.tipo, f.item.ref, bloco, { _fixo: true, agendamentoId: f.ag.id, horaMarcada: horaParaSeg(f.ag.hora) });
+        if (f.item.tipo === "musica" && !f.item.ref._episodio) ultima = f.item.ref;
+        tocou = true;
+      }
+      if (tocou) plano = [];
+      return tocou;
     };
 
     const tirarDoSaco = (bloco) => {
@@ -213,18 +296,38 @@ export class Programacao {
         }
         sacos.set(bloco.id, saco);
       }
-      return saco.pop();
+      if (cabe(saco[saco.length - 1])) return saco.pop();
+      /* a próxima não cabe antes do horário fixo: procura uma que caiba */
+      for (let k = saco.length - 2; k >= 0; k--) {
+        if (cabe(saco[k])) return saco.splice(k, 1)[0];
+      }
+      const folga = limiteExato() - t;
+      const candidatas = pool.filter((m) => Number(m.duracao) <= folga + TOLERANCIA_CORTE && (!ultima || m.id !== ultima.id || pool.length === 1));
+      if (candidatas.length) return candidatas[Math.floor(aleatorio(`${data}|${bloco.id}|${Math.round(t)}`)() * candidatas.length)];
+      return saco.pop(); // nenhuma cabe: toca e é cortada na hora marcada
     };
 
     let guarda = 0;
     while (t < DIA && guarda++ < 20000) {
       const bloco = blocoEmDia(t);
+      if (tocarFixos(bloco)) continue;
+      /* sobram poucos segundos até um horário fixo exato e nenhuma música cabe:
+         o horário fixo entra alguns segundos antes, em vez de cortar uma música no começo */
+      const alvo = limiteExato();
+      if (alvo < DIA && alvo - t < 60 && !this.musicas.some((m) => cabe(m))) {
+        for (let k = iFixo; k < fixos.length; k++) {
+          fixos[k].seg = Math.min(fixos[k].seg, t);
+          if (fixos[k].ag.modo !== "depois") break;
+        }
+        tocarFixos(bloco);
+        continue;
+      }
       if (bloco.id !== blocoAtual) {
         blocoAtual = bloco.id;
         cont = 0;
         if (this.config.aberturaDeBloco && aberturas.length && linha.length) {
-          empurrar("vinheta", aberturas[idxVinheta++ % aberturas.length], bloco);
-          continue;
+          const ab = aberturas[idxVinheta % aberturas.length];
+          if (cabeInteira(ab)) { idxVinheta++; empurrar("vinheta", ab, bloco); plano = []; continue; }
         }
       }
 
@@ -245,12 +348,19 @@ export class Programacao {
       }
 
       /* bloco musical */
-      const musica = tirarDoSaco(bloco);
-      if (!musica) break;
+      if (!plano.length) {
+        const alvoPlano = limiteExato();
+        if (alvoPlano < DIA && alvoPlano - t <= 900 && alvoPlano - t > 30) plano = planejar(bloco, alvoPlano - t);
+      }
+      const musica = plano.length ? plano.shift() : tirarDoSaco(bloco);
+      if (!musica) {
+        if (iFixo < fixos.length) { t = Math.max(t, fixos[iFixo].seg); continue; }
+        break;
+      }
       empurrar("musica", musica, bloco);
       ultima = musica;
       cont++;
-      if (N > 0 && ids.length && cont % N === 0 && t < DIA && blocoEmDia(t).id === bloco.id) {
+      if (N > 0 && ids.length && cont % N === 0 && t < DIA && blocoEmDia(t).id === bloco.id && !plano.length && cabeInteira(ids[idxVinheta % ids.length])) {
         empurrar("vinheta", ids[idxVinheta++ % ids.length], bloco);
       }
     }

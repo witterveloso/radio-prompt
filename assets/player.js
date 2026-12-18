@@ -1,7 +1,7 @@
 import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA,
-} from "./motor.js";
+} from "./motor.js?v=agenda-1";
 
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");

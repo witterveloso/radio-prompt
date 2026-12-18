@@ -1,7 +1,7 @@
 import {
   carregarDados, Programacao, desenharCapa, formatarTempo, segParaHora, horaParaSeg,
   escapar, normalizarGenero, paletaDe, DIA,
-} from "./motor.js";
+} from "./motor.js?v=agenda-1";
 import { configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -14,6 +14,7 @@ const ARQ_DADOS = {
   grade: "data/grade.json",
   programas: "data/programas.json",
   noticias: "data/noticias.json",
+  agendamentos: "data/agendamentos.json",
 };
 const MODELOS = ["Suno", "Udio", "ElevenLabs Music", "Stable Audio", "MusicGen", "Mureka", "Outro"];
 const DIAS_NOMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
@@ -478,6 +479,7 @@ function irPara(aba, focarPainel = false) {
   if (aba === "identidade") renderizarCapas(estado.musicas, urlDe);
   if (aba === "simulador") simular();
   if (aba === "grade") renderizarGrade();
+  if (aba === "agenda") renderizarAgenda();
   if (aba === "programas") renderizarProgramas();
   if (aba === "publicar") atualizarPendentes();
   if (focarPainel) painel.focus({ preventScroll: true });
@@ -1204,6 +1206,133 @@ $("#novoBloco").addEventListener("click", () => {
   renderizarGrade(); mudou();
 });
 
+
+/* ---------- horários fixos ---------- */
+const TIPOS_AGENDA = { musica: "Música", vinheta: "Vinheta", episodio: "Episódio de programa" };
+
+function opcoesItemAgenda(a) {
+  const sel = (v) => (v ? "selected" : "");
+  if (a.tipo === "vinheta") {
+    if (!estado.vinhetas.length) return `<option value="">Nenhuma vinheta cadastrada</option>`;
+    return `<option value="">Escolha a vinheta</option>` + estado.vinhetas.map((v) =>
+      `<option value="${escapar(v.id)}" ${sel(v.id === a.refId)}>${escapar(v.nome)} (${formatarTempo(v.duracao)})</option>`).join("");
+  }
+  if (a.tipo === "episodio") {
+    const progs = estado.programas.filter((p) => (p.episodios || []).length);
+    if (!progs.length) return `<option value="">Nenhum episódio cadastrado</option>`;
+    return `<option value="">Escolha o episódio</option>` + progs.map((p) => `<optgroup label="${escapar(p.nome)}">${p.episodios.map((e) =>
+      `<option value="${escapar(p.id)}::${escapar(e.id)}" ${sel(p.id === a.programaId && e.id === a.refId)}>${escapar(e.titulo)} (${formatarTempo(e.duracao)})</option>`).join("")}</optgroup>`).join("");
+  }
+  if (!estado.musicas.length) return `<option value="">Nenhuma música cadastrada</option>`;
+  const lista = estado.musicas.slice().sort((x, y) => String(x.titulo).localeCompare(String(y.titulo), "pt-BR"));
+  return `<option value="">Escolha a música</option>` + lista.map((m) =>
+    `<option value="${escapar(m.id)}" ${sel(m.id === a.refId)}>${escapar(m.titulo)}${m.genero ? ` · ${escapar(m.genero)}` : ""} (${formatarTempo(m.duracao)})</option>`).join("");
+}
+
+function itemAgendaExiste(a) {
+  if (a.tipo === "vinheta") return estado.vinhetas.some((v) => v.id === a.refId);
+  if (a.tipo === "episodio") return estado.programas.some((p) => p.id === a.programaId && (p.episodios || []).some((e) => e.id === a.refId));
+  return estado.musicas.some((m) => m.id === a.refId);
+}
+
+function renderizarAgenda() {
+  const lista = estado.agendamentos || (estado.agendamentos = []);
+  const cont = $("#listaAgenda");
+  if (!cont) return;
+  const ordem = lista.map((a, i) => i).sort((x, y) => horaParaSeg(lista[x].hora) - horaParaSeg(lista[y].hora));
+  cont.innerHTML = ordem.length ? ordem.map((i) => {
+    const a = lista[i];
+    const faltando = a.refId && !itemAgendaExiste(a);
+    return `
+    <div class="agenda-item ${a.ativo === false ? "inativo" : ""}" data-i="${i}">
+      <label>Hora<input type="time" data-campo="hora" value="${escapar(a.hora || "")}" required></label>
+      <label>Tipo<select data-campo="tipo">${Object.entries(TIPOS_AGENDA).map(([v, n]) => `<option value="${v}" ${a.tipo === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label class="largo">O que toca<select data-campo="item">${opcoesItemAgenda(a)}</select>${faltando ? `<span class="aviso-agenda">O item escolhido foi removido. Escolha outro.</span>` : ""}</label>
+      <label>Como entra<select data-campo="modo">
+        <option value="exato" ${a.modo !== "depois" ? "selected" : ""}>Na hora exata</option>
+        <option value="depois" ${a.modo === "depois" ? "selected" : ""}>Após a música que estiver tocando</option>
+      </select></label>
+      <div class="acoes-agenda">
+        <label class="check"><input type="checkbox" data-campo="ativo" ${a.ativo !== false ? "checked" : ""}> No ar</label>
+        <button class="btn mini perigo" data-remover-agenda="${i}">Remover</button>
+      </div>
+      <div class="linha-extra">
+        <label>Dias da semana (nenhum marcado = todos os dias)${diasSemanaHtml(a.dias || [])}</label>
+        <label>A partir de (opcional)<input type="date" data-campo="dataInicio" value="${escapar(a.dataInicio || "")}"></label>
+        <label>Até (opcional)<input type="date" data-campo="dataFim" value="${escapar(a.dataFim || "")}"></label>
+      </div>
+    </div>`;
+  }).join("") : `<p class="vazio">Nenhum horário fixo ainda. Clique em "Novo horário" para marcar a hora exata de uma música, vinheta ou episódio.</p>`;
+  renderizarPreviaAgenda();
+}
+
+function renderizarPreviaAgenda() {
+  const alvo = $("#previaAgenda");
+  if (!alvo) return;
+  const dataEl = $("#agendaData");
+  const p = new Programacao(estado);
+  if (!dataEl.value) dataEl.value = p.partesNoFuso(Date.now()).data;
+  const linha = p.linhaDoDia(dataEl.value);
+  const fixos = linha.filter((x) => x._fixo);
+  if (!fixos.length) {
+    alvo.innerHTML = `<tr><td colspan="4" class="vazio">Nenhum horário fixo nesse dia.</td></tr>`;
+    return;
+  }
+  const hms = (seg) => `${segParaHora(seg)}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;
+  alvo.innerHTML = fixos.map((x) => {
+    const dif = Math.round(x.inicio - x.horaMarcada);
+    const nota = Math.abs(dif) <= 1 ? "na hora certa" : dif < 0 ? `${-dif} s antes` : `${Math.floor(dif / 60) ? Math.floor(dif / 60) + " min " : ""}${dif % 60} s depois`;
+    return `<tr>
+      <td class="mono">${segParaHora(x.horaMarcada)}</td>
+      <td class="mono">${hms(x.inicio)}</td>
+      <td>${escapar(x.ref.titulo || x.ref.nome)} <span class="dica">· ${x.tipo === "vinheta" ? "vinheta" : x.ref._episodio ? "episódio" : "música"}</span></td>
+      <td>${nota}</td></tr>`;
+  }).join("");
+}
+
+$("#listaAgenda").addEventListener("change", (e) => {
+  const caixa = e.target.closest(".agenda-item");
+  if (!caixa) return;
+  const a = estado.agendamentos[caixa.dataset.i];
+  if (e.target.dataset.dia !== undefined) {
+    a.dias = $$("[data-dia]", caixa).filter((cb) => cb.checked).map((cb) => cb.dataset.dia);
+  } else {
+    const campo = e.target.dataset.campo;
+    if (!campo) return;
+    if (campo === "tipo") { a.tipo = e.target.value; delete a.refId; delete a.programaId; renderizarAgenda(); mudou(); return; }
+    if (campo === "item") {
+      if (a.tipo === "episodio") { const [pid, eid] = e.target.value.split("::"); a.programaId = pid || undefined; a.refId = eid || undefined; }
+      else a.refId = e.target.value || undefined;
+    } else if (campo === "ativo") {
+      a.ativo = e.target.checked;
+      caixa.classList.toggle("inativo", !a.ativo);
+    } else if (campo === "dataInicio" || campo === "dataFim") {
+      if (e.target.value) a[campo] = e.target.value; else delete a[campo];
+    } else {
+      a[campo] = e.target.value;
+    }
+    if (campo === "hora") { renderizarAgenda(); mudou(); return; }
+  }
+  renderizarPreviaAgenda(); mudou();
+});
+
+$("#listaAgenda").addEventListener("click", (e) => {
+  const i = e.target.dataset.removerAgenda;
+  if (i === undefined) return;
+  const a = estado.agendamentos[i];
+  if (!confirm(`Remover o horário fixo das ${a.hora || "--:--"}?`)) return;
+  estado.agendamentos.splice(Number(i), 1);
+  renderizarAgenda(); mudou();
+});
+
+$("#novoAgendamento").addEventListener("click", () => {
+  const lista = estado.agendamentos || (estado.agendamentos = []);
+  lista.push({ id: idUnico(`fixo-${Date.now().toString(36)}`, lista), hora: "12:00", tipo: "musica", modo: "exato", dias: [], ativo: true });
+  renderizarAgenda(); mudou();
+  $$("#listaAgenda .agenda-item").find((el) => Number(el.dataset.i) === lista.length - 1)?.querySelector("[data-campo=item]")?.focus();
+});
+$("#agendaData").addEventListener("change", renderizarPreviaAgenda);
+
 /* ---------- simulador ---------- */
 function hojeNoFuso() {
   const p = new Programacao(estado);
@@ -1233,7 +1362,7 @@ function simular() {
     const atual = agora && agora.data === dataEl.value && agora.indice === ini + k;
     return `<tr class="${x.tipo === "vinheta" ? "linha-vinheta" : ""} ${atual ? "linha-atual" : ""}">
       <td class="mono">${segParaHora(x.inicio)}${atual ? " · agora" : ""}</td>
-      <td>${x.tipo === "musica" ? (x.ref._episodio ? "episódio" : "música") : "vinheta"}</td>
+      <td>${x.tipo === "musica" ? (x.ref._episodio ? "episódio" : "música") : "vinheta"}${x._fixo ? ` <span class="tag fixo">fixo ${segParaHora(x.horaMarcada)}</span>` : ""}</td>
       <td>${escapar(x.ref.titulo || x.ref.nome)}${x.ref.artista ? ` <span class="dica">· ${escapar(x.ref.artista)}</span>` : ""}</td>
       <td>${escapar(nomeBloco(x.blocoId))}</td>
       <td class="mono">${formatarTempo(x.ref.duracao)}</td></tr>`;
@@ -1370,6 +1499,7 @@ async function publicar() {
     if (JSON.stringify(estado.musicas) !== JSON.stringify(original.musicas)) resumo.push("músicas");
     if (JSON.stringify(estado.programas) !== JSON.stringify(original.programas)) resumo.push("programas");
     if (JSON.stringify(estado.grade) !== JSON.stringify(original.grade)) resumo.push("grade");
+    if (JSON.stringify(estado.agendamentos) !== JSON.stringify(original.agendamentos)) resumo.push("horários fixos");
     if (JSON.stringify(estado.noticias) !== JSON.stringify(original.noticias)) resumo.push("notícias");
     if (arquivosExcluir.size) resumo.push(`${arquivosExcluir.size} arquivo(s) removido(s)`);
     const commit = await gh("/git/commits", {
@@ -1515,6 +1645,7 @@ async function iniciar() {
     grade: dados.grade || [],
     programas: dados.programas || [],
     noticias: dados.noticias || [],
+    agendamentos: Array.isArray(dados.agendamentos) ? dados.agendamentos : [],
   });
   estado = clonar(original);
   renderizarMusicas();
@@ -1522,6 +1653,7 @@ async function iniciar() {
   renderizarProgramas();
   renderizarNoticias();
   renderizarGrade();
+  renderizarAgenda();
   renderizarConfig();
   renderizarMarca(estado.config);
   renderizarCapas(estado.musicas, urlDe);

@@ -1,4 +1,4 @@
-import { desenharCapa } from "./motor.js";
+import { desenharCapa } from "./motor.js?v=agenda-1";
 
 function criarElemento(tag, classe, texto) {
   const elemento = document.createElement(tag);

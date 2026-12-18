@@ -397,3 +397,24 @@ dialog { max-height: calc(100dvh - 32px); }
 /* Avisos empilhados: um não cobre o outro */
 .pilha-toasts { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 20; pointer-events: none; }
 .pilha-toasts .toast { position: static; transform: none; pointer-events: auto; }
+
+/* Horários fixos */
+.lista-agenda { display: grid; gap: 12px; margin-bottom: 28px; }
+.agenda-item { display: grid; grid-template-columns: minmax(96px,120px) minmax(130px,170px) 2fr minmax(230px,1fr) auto; gap: 10px; align-items: start; padding: 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--painel); }
+.agenda-item.inativo { opacity: .55; }
+.agenda-item > label, .agenda-item .linha-extra > label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--suave); min-width: 0; }
+.agenda-item select, .agenda-item input[type=time], .agenda-item input[type=date] { width: 100%; }
+.agenda-item .acoes-agenda { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; padding-top: 18px; }
+.agenda-item .acoes-agenda .check { flex-direction: row; display: flex; align-items: center; gap: 6px; font-size: .8rem; }
+.agenda-item .linha-extra { grid-column: 1 / -1; display: grid; grid-template-columns: 2fr minmax(140px,180px) minmax(140px,180px); gap: 10px; }
+.aviso-agenda { color: var(--perigo); font-size: .74rem; }
+.cabecalho-previa h2 { margin: 0 0 4px; font-size: 1.1rem; }
+.filtro-dia { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--suave); }
+.tag.fixo { border-color: var(--sinal); color: var(--sinal); margin-left: 6px; }
+@media (max-width: 900px) {
+  .agenda-item { grid-template-columns: 1fr 1fr; }
+  .agenda-item .largo { grid-column: 1 / -1; }
+  .agenda-item .acoes-agenda { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; padding-top: 0; }
+  .agenda-item .linha-extra { grid-template-columns: 1fr 1fr; }
+  .agenda-item .linha-extra > label:first-child { grid-column: 1 / -1; }
+}
