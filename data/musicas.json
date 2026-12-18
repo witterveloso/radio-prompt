@@ -214,5 +214,53 @@
     "duracao": 202.12,
     "ativa": true,
     "adicionadaEm": "2026-12-11"
+  },
+  {
+    "id": "groove-da-meia-noite",
+    "titulo": "Groove da Meia Noite",
+    "artista": "",
+    "genero": "",
+    "modelo": "Suno",
+    "prompt": "",
+    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/groove-da-meia-noite.mp3",
+    "duracao": 246.76,
+    "ativa": true,
+    "adicionadaEm": "2026-12-18"
+  },
+  {
+    "id": "alma-rebelde",
+    "titulo": "Alma Rebelde",
+    "artista": "",
+    "genero": "",
+    "modelo": "Suno",
+    "prompt": "",
+    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/alma-rebelde.mp3",
+    "duracao": 228.8,
+    "ativa": true,
+    "adicionadaEm": "2026-12-18"
+  },
+  {
+    "id": "sinister-banjo-riff",
+    "titulo": "Sinister Banjo Riff",
+    "artista": "",
+    "genero": "",
+    "modelo": "Suno",
+    "prompt": "",
+    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/sinister-banjo-riff.mp3",
+    "duracao": 188.36,
+    "ativa": true,
+    "adicionadaEm": "2026-12-18"
+  },
+  {
+    "id": "midnight-rider",
+    "titulo": "Midnight Rider",
+    "artista": "",
+    "genero": "",
+    "modelo": "Suno",
+    "prompt": "",
+    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/midnight-rider.mp3",
+    "duracao": 248,
+    "ativa": true,
+    "adicionadaEm": "2026-12-18"
   }
 ]
