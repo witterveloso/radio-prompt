@@ -1,8 +1,9 @@
 import {
   carregarDados, Programacao, desenharCapa, formatarTempo, segParaHora, horaParaSeg,
-  escapar, normalizarGenero, paletaDe, DIA,
-} from "./motor.js?v=agenda-1";
-import { configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js";
+  escapar, normalizarGenero, DIA,
+} from "./motor.js?v=semana-1";
+import { configurarGradeSemanal } from "./admin-grade.js?v=semana-1";
+import { configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=semana-1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -15,6 +16,7 @@ const ARQ_DADOS = {
   programas: "data/programas.json",
   noticias: "data/noticias.json",
   agendamentos: "data/agendamentos.json",
+  roteiros: "data/roteiros.json",
 };
 const MODELOS = ["Suno", "Udio", "ElevenLabs Music", "Stable Audio", "MusicGen", "Mureka", "Outro"];
 const DIAS_NOMES = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
@@ -32,8 +34,10 @@ function toast(txt, ms = 2600) {
   if (!pilha) {
     pilha = document.createElement("div");
     pilha.className = "pilha-toasts";
-    document.body.appendChild(pilha);
   }
+  // com uma janela aberta, o aviso precisa ficar dentro dela para aparecer por cima
+  const destino = $$("dialog[open]").at(-1) || document.body;
+  if (pilha.parentNode !== destino) destino.appendChild(pilha);
   const d = document.createElement("div");
   d.className = "toast";
   d.setAttribute("role", "status");
@@ -41,6 +45,11 @@ function toast(txt, ms = 2600) {
   pilha.appendChild(d);
   setTimeout(() => d.remove(), ms);
 }
+
+document.addEventListener("close", (e) => {
+  const pilha = e.target.querySelector?.(".pilha-toasts");
+  if (pilha) document.body.appendChild(pilha);
+}, true);
 
 function slug(txt) {
   return String(txt || "faixa").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -181,14 +190,14 @@ function basePublicaR2(r2) {
 }
 
 function atualizarEstadoR2(r2) {
-  let mensagem = "Os envios de músicas e episódios vão para o GitHub.";
+  let mensagem = "Os envios de músicas, vinhetas e episódios vão para o GitHub.";
   if (usaR2(r2)) {
     try {
       validarCredenciaisR2(r2);
       basePublicaR2(r2);
-      mensagem = "R2 configurado neste navegador. Os envios de músicas e episódios vão para o bucket.";
+      mensagem = "R2 configurado neste navegador. Os envios de músicas, vinhetas e episódios vão para o bucket.";
     } catch (e) {
-      mensagem = `${e.message} Os envios de músicas e episódios ficam suspensos até completar a configuração do R2.`;
+      mensagem = `${e.message} Os envios de músicas, vinhetas e episódios ficam suspensos até completar a configuração do R2.`;
     }
   }
   for (const seletor of ["#estadoArmazenamento", "#estadoR2"]) {
@@ -478,7 +487,7 @@ function irPara(aba, focarPainel = false) {
   $("#secaoAtual").textContent = botao.textContent;
   if (aba === "identidade") renderizarCapas(estado.musicas, urlDe);
   if (aba === "simulador") simular();
-  if (aba === "grade") renderizarGrade();
+  if (aba === "grade") { renderizarGrade(); gradeSemanal.renderizar(); gradeSemanal.mostrarAgora(); }
   if (aba === "agenda") renderizarAgenda();
   if (aba === "programas") renderizarProgramas();
   if (aba === "publicar") atualizarPendentes();
@@ -549,6 +558,7 @@ function atualizarSelecaoMusicas(visiveis = []) {
   for (const m of [...selMusicas]) if (!estado.musicas.includes(m)) selMusicas.delete(m);
   const n = selMusicas.size;
   $("#barraSelecaoMusicas").hidden = n === 0;
+  $("#dlGenerosSel").innerHTML = generosConhecidos().map((g) => `<option value="${escapar(g)}">`).join("");
   $("#contSelecionadas").textContent = `${n} ${n === 1 ? "selecionada" : "selecionadas"}`;
   const todas = $("#selTodasMusicas");
   const marcadas = visiveis.filter((m) => selMusicas.has(m)).length;
@@ -793,55 +803,136 @@ function editarMusica(i) {
 }
 $("#novaMusica").addEventListener("click", () => abrirModal("Nova música", camposMusica(), (fd) => salvarMusica(fd, null)));
 
-async function adicionarVarias(files) {
-  const lista = [...files].filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name));
-  if (!lista.length) { toast("Nenhum arquivo de áudio encontrado."); return; }
+/* confere as chaves do R2 antes de começar a enviar */
+function armazenamentoPronto() {
   const r2 = lerR2();
-  if (usaR2(r2)) {
-    try { validarCredenciaisR2(r2); basePublicaR2(r2); }
-    catch (e) {
-      toast(`${e.message} Nenhuma música foi enviada.`, 7000);
-      irPara("config", true);
-      $("#formR2")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      const vazio = [...($("#formR2")?.elements || [])].find((el) => el.name && CAMPOS_R2.includes(el.name) && !el.value.trim());
-      vazio?.focus();
-      return;
-    }
+  if (!usaR2(r2)) return true;
+  try { validarCredenciaisR2(r2); basePublicaR2(r2); return true; }
+  catch (e) {
+    $$("dialog[open]").forEach((d) => d.close());
+    toast(`${e.message} Nenhum áudio foi enviado.`, 7000);
+    irPara("config", true);
+    $("#formR2")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const vazio = [...($("#formR2")?.elements || [])].find((el) => el.name && CAMPOS_R2.includes(el.name) && !el.value.trim());
+    vazio?.focus();
+    return false;
   }
-  const generoPadrao = $("#filtroGenero").value && $("#filtroGenero").value !== "__sem" ? $("#filtroGenero").value : "";
-  let n = 0;
-  for (const f of lista) {
+}
+
+let enviosAtivos = 0;
+function mostrarEnvio(feitos, total) {
+  let caixa = $("#progressoEnvio");
+  if (!total) { caixa?.remove(); return; }
+  if (!caixa) {
+    caixa = document.createElement("div");
+    caixa.id = "progressoEnvio";
+    caixa.className = "progresso-envio";
+    caixa.setAttribute("role", "status");
+  }
+  const destino = $$("dialog[open]").at(-1) || document.body;
+  if (caixa.parentNode !== destino) destino.appendChild(caixa);
+  caixa.innerHTML = `Enviando ${feitos} de ${total}<span><i style="width:${(feitos / total) * 100}%"></i></span>`;
+}
+document.addEventListener("close", (e) => {
+  const caixa = e.target.querySelector?.("#progressoEnvio");
+  if (caixa) document.body.appendChild(caixa);
+}, true);
+
+/* envia vários áudios, três por vez, e devolve os cadastros na ordem dos nomes dos arquivos */
+async function carregarAudios(files, tipo, { reaproveitar = false, tipoVinheta = "identificacao", genero = "" } = {}) {
+  const lista = [...files].filter((f) => f.type.startsWith("audio/") || /\.(mp3|m4a|ogg|wav|aac|flac|opus)$/i.test(f.name))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { numeric: true }));
+  if (!lista.length) { toast("Nenhum arquivo de áudio encontrado."); return []; }
+  if ($("#publicarAgora").disabled) { toast("Aguarde a publicação terminar antes de enviar áudios."); return []; }
+  if (enviosAtivos) { toast("Já existe um envio em andamento. Aguarde terminar."); return []; }
+  if (!armazenamentoPronto()) return [];
+
+  const vinheta = tipo === "vinheta";
+  const colecao = vinheta ? estado.vinhetas : estado.musicas;
+  const reservados = [];
+  const prontos = new Array(lista.length);
+  let feitos = 0, proximo = 0;
+
+  async function enviarUm(k) {
+    const f = lista[k];
+    const nome = tituloDoArquivo(f.name);
     const duracao = await lerDuracao(f);
-    if (!duracao) continue;
-    const titulo = tituloDoArquivo(f.name);
-    const id = idUnico(titulo, estado.musicas);
-    const caminho = `audio/musicas/${id}.${extensao(f)}`;
-    try {
-      const r = await enviarAudio(f, caminho);
-      estado.musicas.push({ id, titulo, artista: "", genero: generoPadrao, modelo: "Suno", prompt: "", arquivo: r.url, duracao, ativa: true, adicionadaEm: new Date().toISOString().slice(0, 10) });
-      n++;
-    } catch (e) {
-      toast(`Erro em ${f.name}: ${e.message}`, 5000);
+    if (!duracao) throw new Error("não consegui ler esse áudio");
+    if (reaproveitar) {
+      const igual = colecao.find((x) => normalizarGenero(x.titulo || x.nome) === normalizarGenero(nome) && Math.abs(x.duracao - duracao) < 0.5 && x.ativa !== false);
+      if (igual) return igual;
+    }
+    const id = idUnico(nome, [...colecao, ...reservados]);
+    reservados.push({ id });
+    const { url } = await enviarAudio(f, `audio/${vinheta ? "vinhetas" : "musicas"}/${id}.${extensao(f)}`);
+    const novo = vinheta
+      ? { id, nome, tipo: tipoVinheta, arquivo: url, duracao, ativa: true }
+      : { id, titulo: nome, artista: "", genero, modelo: "Suno", prompt: "", arquivo: url, duracao, ativa: true, adicionadaEm: new Date().toISOString().slice(0, 10) };
+    colecao.push(novo);
+    return novo;
+  }
+  async function trabalhador() {
+    while (proximo < lista.length) {
+      const k = proximo++;
+      try { prontos[k] = await enviarUm(k); }
+      catch (e) { toast(`Erro em ${lista[k].name}: ${e.message}`, 6000); }
+      mostrarEnvio(++feitos, lista.length);
     }
   }
-  renderizarMusicas(); mudou();
-  if (n) toast(`${n} ${n === 1 ? "música adicionada" : "músicas adicionadas"}. Complete gênero e prompt em Editar.`, 4000);
+  enviosAtivos++;
+  mostrarEnvio(0, lista.length);
+  try { await Promise.all([trabalhador(), trabalhador(), trabalhador()]); }
+  finally { enviosAtivos--; mostrarEnvio(0, 0); }
+  if (vinheta) renderizarVinhetas(); else renderizarMusicas();
+  mudou();
+  return prontos.filter(Boolean);
+}
+
+async function adicionarVarias(files) {
+  const fg = $("#filtroGenero").value;
+  const { length: n } = await carregarAudios(files, "musica", { genero: fg === "__sem" ? "" : fg });
+  if (n) toast(`${n} ${n === 1 ? "música adicionada" : "músicas adicionadas"}. Marque as faixas para definir o gênero de todas de uma vez.`, 4000);
 }
 $("#enviarMultiplas").addEventListener("click", () => $("#multiplas").click());
-$("#multiplas").addEventListener("change", (e) => { adicionarVarias(e.target.files); e.target.value = ""; });
+$("#multiplas").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; adicionarVarias(f); });
 const area = $("#areaSoltar");
 ["dragenter", "dragover"].forEach((ev) => area.addEventListener(ev, (e) => { e.preventDefault(); area.classList.add("sobre"); }));
 ["dragleave", "drop"].forEach((ev) => area.addEventListener(ev, (e) => { e.preventDefault(); area.classList.remove("sobre"); }));
 area.addEventListener("drop", (e) => adicionarVarias(e.dataTransfer.files));
 
+$("#generoSelecionadas").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const campo = e.currentTarget.elements.genero;
+  const genero = campo.value.trim().toLowerCase();
+  if (!genero) { toast("Escreva o gênero."); campo.focus(); return; }
+  const n = selMusicas.size;
+  selMusicas.forEach((m) => { m.genero = genero; });
+  selMusicas.clear();
+  campo.value = "";
+  renderizarMusicas(); mudou();
+  toast(`Gênero "${genero}" aplicado a ${n} ${n === 1 ? "faixa" : "faixas"}.`);
+});
+
 /* ---------- vinhetas ---------- */
+const TIPOS_VINHETA = { identificacao: "identificação", abertura: "abertura de bloco", avulsa: "avulsa" };
+async function adicionarVinhetas(files) {
+  const { length: n } = await carregarAudios(files, "vinheta", { tipoVinheta: $("#tipoVinhetasLote").value });
+  if (n) toast(`${n} ${n === 1 ? "vinheta adicionada" : "vinhetas adicionadas"}. Publique para colocar no ar.`, 4000);
+}
+$("#enviarVinhetas").addEventListener("click", () => $("#multiplasVinhetas").click());
+$("#multiplasVinhetas").addEventListener("change", (e) => { const f = [...e.target.files]; e.target.value = ""; adicionarVinhetas(f); });
+const areaVinhetas = $("#areaVinhetas");
+["dragenter", "dragover"].forEach((ev) => areaVinhetas.addEventListener(ev, (e) => { e.preventDefault(); areaVinhetas.classList.add("sobre"); }));
+["dragleave", "drop"].forEach((ev) => areaVinhetas.addEventListener(ev, (e) => { e.preventDefault(); areaVinhetas.classList.remove("sobre"); }));
+areaVinhetas.addEventListener("drop", (e) => adicionarVinhetas(e.dataTransfer.files));
+
 function renderizarVinhetas() {
   const tb = $("#tabelaVinhetas");
   if (!estado.vinhetas.length) { tb.innerHTML = `<tr><td colspan="5" class="vazio">Sem vinhetas. A rádio toca só músicas.</td></tr>`; return; }
   tb.innerHTML = estado.vinhetas.map((v, i) => `
     <tr>
       <td><b>${escapar(v.nome)}</b>${arquivosNovos.has(v.arquivo) ? `<span class="novo">novo</span>` : ""}</td>
-      <td><span class="tag">${v.tipo === "abertura" ? "abertura de bloco" : "identificação"}</span></td>
+      <td><span class="tag">${TIPOS_VINHETA[v.tipo] || TIPOS_VINHETA.identificacao}</span></td>
       <td class="mono">${formatarTempo(v.duracao)}</td>
       <td><label class="chave"><input type="checkbox" ${v.ativa !== false ? "checked" : ""} data-vativa="${i}"><span></span></label></td>
       <td class="td-acoes">
@@ -857,8 +948,9 @@ function camposVinheta(v = {}) {
     <label>Arquivo de áudio ${v.id ? "(envie outro só se quiser trocar)" : "(obrigatório)"}<input type="file" name="arquivo" accept="audio/*" ${v.id ? "" : "required"}></label>
     <label>Nome<input name="nome" value="${escapar(v.nome || "")}" required placeholder="Ex.: Você está ouvindo a Rádio Prompt"></label>
     <label>Tipo<select name="tipo">
-      <option value="identificacao" ${v.tipo !== "abertura" ? "selected" : ""}>Identificação (toca a cada N músicas)</option>
+      <option value="identificacao">Identificação (toca a cada N músicas)</option>
       <option value="abertura" ${v.tipo === "abertura" ? "selected" : ""}>Abertura de bloco (toca quando muda o programa)</option>
+      <option value="avulsa" ${v.tipo === "avulsa" ? "selected" : ""}>Avulsa (só toca onde você colocar, na grade ou em horário fixo)</option>
     </select></label>
     <label class="check"><input type="checkbox" name="ativa" ${v.ativa !== false ? "checked" : ""}> No ar</label>`;
 }
@@ -869,10 +961,16 @@ async function salvarVinheta(fd, existente) {
   if (arquivo && arquivo.size) {
     const duracao = await lerDuracao(arquivo);
     if (!duracao) { toast("Não consegui ler esse áudio."); return false; }
-    if (v.arquivo) descartarArquivo(v.arquivo);
-    v.arquivo = `audio/vinhetas/${v.id}.${extensao(arquivo)}`;
-    v.duracao = duracao;
-    guardarArquivo(v.arquivo, arquivo);
+    const btn = $("#modalSalvar");
+    btn.textContent = "Enviando...";
+    try {
+      const { url } = await enviarAudio(arquivo, `audio/vinhetas/${v.id}.${extensao(arquivo)}`);
+      if (v.arquivo !== url) descartarArquivo(v.arquivo);
+      v.arquivo = url;
+      v.duracao = duracao;
+    } catch (e) {
+      toast(e.message, 5000); return false;
+    } finally { btn.textContent = "Salvar"; }
   }
   v.nome = String(fd.get("nome")).trim();
   v.tipo = fd.get("tipo");
@@ -1069,30 +1167,24 @@ function diasSemanaHtml(selecionados = []) {
   return `<div class="dias-semana">${DIAS_NOMES.map((d) => `<label><input type="checkbox" data-dia="${d}" ${selecionados.includes(d) ? "checked" : ""}> ${DIAS_LABELS[d]}</label>`).join("")}</div>`;
 }
 
+const gradeSemanal = configurarGradeSemanal({
+  lerEstado: () => estado, lerPublicado: () => original, mudou: () => mudou(), avisar: toast, ouvir, abrirModal, carregarAudios,
+});
+
 function analisarGrade() {
-  const alertas = [];
-  const cobertura = new Uint8Array(1440);
-  for (const b of estado.grade) {
-    if (!b.diasDaSemana || !b.diasDaSemana.length) {
-      if (!validarHora(b.inicio) || !validarHora(b.fim)) { alertas.push(`O bloco "${b.nome}" tem horário inválido.`); continue; }
-      let ini = horaParaSeg(b.inicio) / 60, fim = (horaParaSeg(b.fim) || DIA) / 60;
-      if (fim <= ini) fim += 1440;
-      for (let t = ini; t < fim; t++) cobertura[t % 1440]++;
+  const alertas = estado.grade.filter((b) => !validarHora(b.inicio) || !validarHora(b.fim)).map((b) => `O bloco "${b.nome}" tem horário inválido.`);
+  // confere os 7 dias: bloco de dia específico tem prioridade sobre o de todos os dias
+  const p = new Programacao(estado);
+  const avisos = new Map();
+  for (let k = 0; k < 7; k++) {
+    const data = `2027-02-0${k + 1}`; // semana qualquer que começa numa segunda
+    for (const { bloco, ini, fim } of p.trechosDoDia(data)) {
+      if (!bloco._livre) continue;
+      const faixa = `${segParaHora(ini)} às ${fim === DIA ? "24:00" : segParaHora(fim)}`;
+      avisos.set(faixa, [...(avisos.get(faixa) || []), DIAS_LABELS[DIAS_NOMES[(k + 1) % 7]]]);
     }
   }
-  const faixas = (cond) => {
-    const out = []; let ini = null;
-    for (let t = 0; t <= 1440; t++) {
-      const v = t < 1440 && cond(cobertura[t]);
-      if (v && ini === null) ini = t;
-      if (!v && ini !== null) { out.push(`${segParaHora(ini * 60)} às ${t === 1440 ? "24:00" : segParaHora(t * 60)}`); ini = null; }
-    }
-    return out;
-  };
-  const buracos = faixas((v) => v === 0);
-  const sobrepostos = faixas((v) => v > 1);
-  if (buracos.length) alertas.push(`Horários sem bloco (toca tudo): ${buracos.join(", ")}.`);
-  if (sobrepostos.length) alertas.push(`Blocos sobrepostos: ${sobrepostos.join(", ")}.`);
+  for (const [faixa, dias] of avisos) alertas.push(`Sem bloco das ${faixa} (${dias.length === 7 ? "todos os dias" : dias.join(", ")}): toca todas as músicas.`);
   const cont = contagemPorGenero();
   for (const b of estado.grade) {
     if (b.tipo === "programa") continue;
@@ -1104,16 +1196,7 @@ function analisarGrade() {
 }
 
 function renderizarPreviaGrade() {
-  const prev = $("#previaGrade");
-  prev.innerHTML = [...estado.grade]
-    .filter((b) => !b.diasDaSemana?.length && validarHora(b.inicio) && validarHora(b.fim))
-    .sort((a, b) => horaParaSeg(a.inicio) - horaParaSeg(b.inicio))
-    .map((b) => {
-      const dur = ((horaParaSeg(b.fim) || DIA) - horaParaSeg(b.inicio) + DIA) % DIA || DIA;
-      const corBase = b.tipo === "programa" ? ["#1b1828", "#b9a6ff", "#6b5bff", "#f4f1ff"] : paletaDe((b.generos || [])[0], b.id);
-      const [, c1, c2] = corBase;
-      return `<div style="width:${(dur / DIA) * 100}%;background:linear-gradient(90deg,${c1}66,${c2}66)" title="${escapar(b.nome)}">${escapar(b.nome)}</div>`;
-    }).join("");
+  gradeSemanal.renderizarDepois();
   const alertas = analisarGrade();
   $("#alertasGrade").innerHTML = alertas.length
     ? alertas.map((a) => `<div class="alerta">${escapar(a)}</div>`).join("")
@@ -1204,6 +1287,10 @@ $("#novoBloco").addEventListener("click", () => {
   const ultimo = estado.grade[estado.grade.length - 1];
   estado.grade.push({ id: idUnico("novo-bloco", estado.grade), nome: "Novo bloco", inicio: ultimo ? ultimo.fim : "00:00", fim: "24:00", generos: [], diasDaSemana: [], descricao: "" });
   renderizarGrade(); mudou();
+  $("#blocosAutomaticos").open = true;
+  const novo = $("#listaGrade .bloco-edit:last-of-type");
+  novo?.scrollIntoView({ block: "center" });
+  novo?.querySelector("input")?.select();
 });
 
 
@@ -1463,6 +1550,7 @@ function base64DeBytes(bytes) {
 
 async function publicar() {
   if ($("#importarR2").disabled) { toast("Aguarde a importação do R2 antes de publicar."); return; }
+  if (enviosAtivos) { toast("Aguarde o envio dos áudios terminar antes de publicar."); return; }
   const p = pendencias();
   if (!p.length) { toast("Nada para publicar."); return; }
   const cfg = lerGithub();
@@ -1498,6 +1586,8 @@ async function publicar() {
     const resumo = [];
     if (JSON.stringify(estado.musicas) !== JSON.stringify(original.musicas)) resumo.push("músicas");
     if (JSON.stringify(estado.programas) !== JSON.stringify(original.programas)) resumo.push("programas");
+    if (JSON.stringify(estado.vinhetas) !== JSON.stringify(original.vinhetas)) resumo.push("vinhetas");
+    if (JSON.stringify(estado.roteiros) !== JSON.stringify(original.roteiros)) resumo.push("roteiros da semana");
     if (JSON.stringify(estado.grade) !== JSON.stringify(original.grade)) resumo.push("grade");
     if (JSON.stringify(estado.agendamentos) !== JSON.stringify(original.agendamentos)) resumo.push("horários fixos");
     if (JSON.stringify(estado.noticias) !== JSON.stringify(original.noticias)) resumo.push("notícias");
@@ -1531,7 +1621,7 @@ $("#baixarDados").addEventListener("click", () => {
 });
 
 window.addEventListener("beforeunload", (e) => {
-  if (estado && pendencias().length) { e.preventDefault(); e.returnValue = ""; }
+  if (estado && (enviosAtivos || pendencias().length)) { e.preventDefault(); e.returnValue = ""; }
 });
 
 /* ---------- notícias (Giro Prompt) ---------- */
@@ -1646,6 +1736,7 @@ async function iniciar() {
     programas: dados.programas || [],
     noticias: dados.noticias || [],
     agendamentos: Array.isArray(dados.agendamentos) ? dados.agendamentos : [],
+    roteiros: Array.isArray(dados.roteiros) ? dados.roteiros : [],
   });
   estado = clonar(original);
   renderizarMusicas();
@@ -1658,5 +1749,6 @@ async function iniciar() {
   renderizarMarca(estado.config);
   renderizarCapas(estado.musicas, urlDe);
   mudou();
+  gradeSemanal.acertarRelogio();
 }
 iniciar();

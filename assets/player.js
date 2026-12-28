@@ -1,7 +1,7 @@
 import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA,
-} from "./motor.js?v=agenda-1";
+} from "./motor.js?v=semana-1";
 
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");
@@ -105,16 +105,17 @@ function renderizarListas() {
 }
 
 function renderizarGrade(a) {
-  const blocos = prog.grade.length ? prog.grade : [];
+  // só os blocos de hoje, já resolvidos por dia da semana
+  const trechos = prog.trechosDoDia(a?.data || prog.partesNoFuso(prog.agoraMs()).data);
+  const blocos = [...new Map(trechos.filter((x) => !x.bloco._livre).map((x) => [x.bloco.id, x.bloco])).values()];
   el.linha.querySelectorAll(".seg").forEach((s) => s.remove());
-  blocos.forEach((b) => {
+  trechos.forEach(({ bloco: b, ini, fim }) => {
     const s = document.createElement("div");
     s.className = "seg";
-    const dur = (b._fim - b._ini + DIA) % DIA || DIA;
-    s.style.width = `${(dur / DIA) * 100}%`;
+    s.style.width = `${((fim - ini) / DIA) * 100}%`;
     const [, c1, c2] = paletaDe((b.generos || [])[0], b.id);
     s.style.background = `linear-gradient(90deg, ${c1}55, ${c2}55)`;
-    s.title = `${b.nome} (${b.inicio} às ${b.fim})`;
+    s.title = `${b.nome} (${segParaHora(ini)} às ${fim === DIA ? "24:00" : segParaHora(fim)})`;
     el.linha.insertBefore(s, el.agora);
   });
   el.blocos.innerHTML = blocos.map((b) => `

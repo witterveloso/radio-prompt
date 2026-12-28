@@ -11,7 +11,7 @@ a mesma faixa ao mesmo tempo, como numa rádio de verdade.
 
 - `index.html`: o player público (ao vivo, prompt da música no ar, a seguir, grade do dia)
 - `admin.html`: o Estúdio, onde você cadastra músicas, vinhetas, grade e publica
-- `data/`: musicas.json, vinhetas.json, grade.json, config.json
+- `data/`: musicas.json, vinhetas.json, grade.json (blocos), roteiros.json (sequência de cada hora), config.json
 - `audio/`: os arquivos MP3
 - `assets/motor.js`: o motor de programação (usado pelo player e pelo Estúdio)
 
@@ -47,7 +47,9 @@ na rádio é o token, que nunca deve ser gravado nos arquivos do site.
 2. No Estúdio, arraste os MP3 na aba **Músicas**. A duração é lida sozinha.
 3. Em **Editar**, preencha gênero, artista (a persona de IA) e o **prompt** que você usou.
    O prompt aparece para o ouvinte enquanto a música toca.
-4. Na aba **Grade**, defina os blocos e os gêneros de cada um. Os alertas avisam se faltar música.
+4. Na aba **Grade**, clique em uma hora da semana (ou solte os MP3 nela) e monte o roteiro: músicas,
+   vinhetas e episódios na ordem em que tocam, com horário de início e tempo regressivo. O roteiro se
+   repete toda semana. Hora sem roteiro toca no automático, pelos gêneros em **Blocos do automático**.
 5. Confira no **Simulador** o que vai tocar em qualquer dia e horário.
 6. Clique em **Publicar**. A rádio atualiza em 1 a 2 minutos; quem já está ouvindo recebe
    a nova grade em até 10 minutos, na troca de faixa.

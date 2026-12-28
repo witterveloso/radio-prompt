@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css?v=login-1">
+  <link rel="stylesheet" href="assets/admin.css?v=semana-1">
 </head>
 <body>
   <main class="login" id="login" hidden>
@@ -179,6 +179,7 @@
         </div>
         <div class="barra-selecao" id="barraSelecaoMusicas" hidden>
           <span id="contSelecionadas">0 selecionadas</span>
+          <form id="generoSelecionadas" class="genero-lote"><input name="genero" list="dlGenerosSel" aria-label="Gênero para as faixas selecionadas" placeholder="Gênero"><datalist id="dlGenerosSel"></datalist><button class="btn mini">Aplicar gênero</button></form>
           <button type="button" class="btn mini" id="limparSelecaoMusicas">Limpar seleção</button>
           <button type="button" class="btn mini perigo" id="excluirSelecionadas">Excluir selecionadas</button>
         </div>
@@ -195,10 +196,19 @@
         <div class="cabecalho">
           <div>
             <h1>Vinhetas</h1>
-            <p class="sub">Identificação toca a cada N músicas. Abertura toca quando muda o bloco da grade.</p>
+            <p class="sub">Identificação toca a cada N músicas. Abertura toca quando muda o bloco da grade. Avulsa só toca onde você colocar.</p>
           </div>
-          <button class="btn primario" id="novaVinheta">Nova vinheta</button>
+          <div class="acoes">
+            <select id="tipoVinhetasLote" aria-label="Tipo das vinhetas enviadas em lote">
+              <option value="identificacao">Enviar como identificação</option>
+              <option value="abertura">Enviar como abertura de bloco</option>
+              <option value="avulsa">Enviar como avulsa</option>
+            </select>
+            <button type="button" class="btn fantasma" id="enviarVinhetas">Enviar várias de uma vez</button><input type="file" id="multiplasVinhetas" accept="audio/*" multiple hidden>
+            <button class="btn primario" id="novaVinheta">Nova vinheta</button>
+          </div>
         </div>
+        <div class="soltar" id="areaVinhetas">Arraste aqui os arquivos das vinhetas</div>
         <div class="tabela-wrap">
           <table class="tabela">
             <thead><tr><th>Nome</th><th>Tipo</th><th>Duração</th><th>No ar</th><th></th></tr></thead>
@@ -223,15 +233,37 @@
       <section class="painel" id="aba-grade" role="tabpanel" aria-labelledby="tab-grade" tabindex="0" hidden>
         <div class="cabecalho">
           <div>
-            <h1>Grade de programação</h1>
-            <p class="sub">Cada bloco define o que toca em um horário. Blocos musicais tocam gêneros; blocos de programa tocam episódios.</p>
+            <h1>Grade da semana</h1>
+            <p class="sub" id="resumoSemana"></p>
           </div>
-          <button class="btn primario" id="novoBloco">Novo bloco</button>
         </div>
-        <div class="linha-24h" id="previaGrade"></div>
+
+        <section class="no-ar" aria-label="No ar agora">
+          <div class="no-ar-relogio"><small>Hora certa</small><strong id="arRelogio">--:--:--</strong></div>
+          <div class="no-ar-faixa">
+            <small>No ar agora</small>
+            <strong id="arTitulo">Carregando</strong>
+            <span class="no-ar-barra"><i id="arProgresso"></i></span>
+            <p id="arProximo"></p>
+          </div>
+          <div><small>Início</small><strong id="arInicio">--:--</strong></div>
+          <div><small>Fim</small><strong id="arFim">--:--</strong></div>
+          <div class="no-ar-regressivo"><small>Regressivo</small><strong id="arRegressivo">--:--</strong></div>
+        </section>
+
+        <p class="dica">Clique em uma hora para montar o roteiro, ou solte os MP3 direto nela. O roteiro se repete toda semana; hora sem roteiro toca no automático.</p>
+        <div class="semana-wrap"><table class="semana" id="gradeSemanal"></table></div>
+
+        <details class="blocos-auto" id="blocosAutomaticos">
+          <summary>Blocos do automático</summary>
+          <div class="cabecalho">
+            <p class="sub">Definem o nome do horário e os gêneros que tocam quando a hora não tem roteiro. Bloco com dia marcado tem prioridade sobre o de todos os dias.</p>
+            <button class="btn primario" id="novoBloco">Novo bloco</button>
+          </div>
+          <div id="listaGrade" class="lista-grade"></div>
+          <p class="dica">Gêneros cadastrados: <span id="generosDisponiveis"></span></p>
+        </details>
         <div id="alertasGrade"></div>
-        <div id="listaGrade" class="lista-grade"></div>
-        <p class="dica">Gêneros cadastrados: <span id="generosDisponiveis"></span></p>
       </section>
 
       <!-- HORÁRIOS FIXOS -->
@@ -365,6 +397,55 @@
     </main>
   </div>
 
+  <!-- editor de uma hora da grade -->
+  <dialog id="editorHora" class="editor-hora" aria-labelledby="editorTitulo">
+    <header class="editor-topo">
+      <button type="button" class="btn mini" id="horaAnterior" aria-label="Hora anterior">‹</button>
+      <div><h2 id="editorTitulo"></h2><p class="sub" id="editorSub"></p></div>
+      <button type="button" class="btn mini" id="horaSeguinte" aria-label="Próxima hora">›</button>
+      <button type="button" class="btn primario" id="fecharEditor">Pronto</button>
+    </header>
+    <div class="editor-corpo">
+      <section class="biblioteca-hora" aria-label="Biblioteca">
+        <div class="bib-tipos">
+          <button type="button" class="btn mini" data-bib="musica" aria-pressed="true">Músicas</button>
+          <button type="button" class="btn mini" data-bib="vinheta" aria-pressed="false">Vinhetas</button>
+          <button type="button" class="btn mini" data-bib="episodio" aria-pressed="false">Episódios</button>
+        </div>
+        <input type="search" id="bibBusca" aria-label="Buscar na biblioteca" placeholder="Buscar">
+        <button type="button" class="btn" id="bibEnviar">Enviar músicas</button><input type="file" id="bibArquivos" accept="audio/*" multiple hidden>
+        <ul id="bibLista"></ul>
+      </section>
+      <section class="roteiro-hora" aria-label="Roteiro da hora">
+        <div class="medidor">
+          <span><b class="mono" id="medidorTotal">0:00</b> no roteiro</span>
+          <span class="medidor-barra"><i id="medidorBarra"></i></span>
+          <span><b class="mono" id="medidorFalta">-60:00</b> <span id="medidorRotulo"></span></span>
+        </div>
+        <div class="acoes">
+          <button type="button" class="btn mini" id="completarHora">Completar a hora</button>
+          <span class="intercalar"><button type="button" class="btn mini" id="intercalar">Intercalar vinhetas</button> a cada <input type="number" id="intercalarN" min="1" max="20" value="3" aria-label="Quantidade de músicas entre vinhetas"> músicas</span>
+          <button type="button" class="btn mini perigo" id="limparHora">Limpar</button>
+        </div>
+        <div class="roteiro-area" id="roteiroArea">
+          <table class="tabela">
+            <thead><tr><th></th><th>Início</th><th>O que toca</th><th>Duração</th><th>Regressivo</th><th></th></tr></thead>
+            <tbody id="roteiroLinhas"></tbody>
+          </table>
+        </div>
+        <details class="copiar-hora">
+          <summary>Copiar este roteiro para outros horários</summary>
+          <div class="acoes">
+            <div class="dias-semana" id="copiarDias"></div>
+            <label>das <select id="copiarDe"></select></label>
+            <label>até <select id="copiarAte"></select></label>
+            <button type="button" class="btn mini" id="copiarHora">Copiar</button>
+          </div>
+        </details>
+      </section>
+    </div>
+  </dialog>
+
   <!-- modal de edição -->
   <dialog id="modal" aria-labelledby="modalTitulo">
     <form method="dialog" class="formulario" id="formModal">
@@ -379,6 +460,6 @@
 
   <audio id="previa"></audio>
   </template>
-  <script type="module" src="assets/admin-login.js?v=login-1"></script>
+  <script type="module" src="assets/admin-login.js?v=semana-1"></script>
 </body>
 </html>
