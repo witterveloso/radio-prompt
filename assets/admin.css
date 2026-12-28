@@ -234,11 +234,14 @@ dialog .formulario { max-width: none; }
   overflow: hidden;
   border: 1px solid #2a3b60;
   border-radius: 16px;
-  background:
-    linear-gradient(90deg, #101831 0%, #101831 32%, #101831b8 48%, #10183120 70%, #10183147 100%),
-    url("estudio-radio.webp") right center / auto 100% no-repeat,
-    radial-gradient(ellipse at 80% 40%, #322263, #101831 56%);
+  position: relative;
+  background: radial-gradient(ellipse at 80% 40%, #322263, #101831 56%);
 }
+/* a foto e o visor animado ficam por baixo do degradê que protege o texto */
+.radio-arte { position: absolute; inset: 0 0 0 auto; height: 100%; aspect-ratio: 2; background: url("estudio-radio.webp") center / 100% 100% no-repeat; }
+.radio-arte canvas { position: absolute; left: 51.33%; top: 52.57%; width: 19.9%; height: 9.52%; }
+.apresentacao::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, #101831 0%, #101831 32%, #101831b8 48%, #10183120 70%, #10183147 100%); }
+.apresentacao-conteudo { position: relative; z-index: 2; }
 .apresentacao-conteudo { padding: clamp(22px, 3.6vw, 50px); }
 .apresentacao .apresentacao-marca {
   display: flex;
@@ -374,11 +377,10 @@ dialog { max-height: calc(100dvh - 32px); }
   .pendentes { font-size: .62rem; }
   .apresentacao {
     min-height: 286px;
-    background:
-      linear-gradient(90deg, #101831 0%, #101831e8 25%, #10183190 64%, #10183165),
-      url("estudio-radio.webp") right center / auto 100% no-repeat,
-      #101831;
+    background: #101831;
   }
+  .radio-arte canvas { display: none; } /* aqui o visor fica atrás do texto */
+  .apresentacao::before { background: linear-gradient(90deg, #101831 0%, #101831e8 25%, #10183190 64%, #10183165); }
   .apresentacao p:not(.apresentacao-marca) { max-width: 24ch; }
   .apresentacao-conteudo { padding-inline: 19px; }
   .metrica { padding: 9px 8px; gap: 7px; }

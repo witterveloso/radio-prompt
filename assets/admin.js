@@ -3,7 +3,7 @@ import {
   escapar, normalizarGenero, DIA,
 } from "./motor.js?v=semana-1";
 import { configurarGradeSemanal } from "./admin-grade.js?v=semana-1";
-import { configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=semana-1";
+import { animarVisor, configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=visor-1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1479,6 +1479,7 @@ for (const form of $$("#formConfig, #formIdentidade")) {
   form.addEventListener("submit", (e) => e.preventDefault());
 }
 configurarIdentidade(toast);
+animarVisor($("#visorRadio"));
 
 /* ---------- GitHub ---------- */
 const CHAVE_GH = "radioPrompt.github";

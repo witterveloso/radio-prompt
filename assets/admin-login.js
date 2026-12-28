@@ -42,7 +42,7 @@ async function abrirEstudio() {
     if (token) await encerrar(token);
     location.reload();
   });
-  await import("./admin.js?v=semana-1");
+  await import("./admin.js?v=visor-1");
 }
 
 function mostrarLogin(mensagem = "") {
