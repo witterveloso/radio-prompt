@@ -10,9 +10,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css?v=agenda-1">
+  <link rel="stylesheet" href="assets/admin.css?v=login-1">
 </head>
 <body>
+  <main class="login" id="login" hidden>
+    <form class="login-caixa" id="formLogin" method="post">
+      <div class="marca">
+        <span class="marca-simbolo" aria-hidden="true">&gt;_</span>
+        <span><strong>Rádio Prompt</strong><small>Estúdio</small></span>
+      </div>
+      <h1>Entrar no Estúdio</h1>
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+      <p class="login-aviso" id="loginAviso" role="alert"></p>
+      <button class="btn primario grande">Entrar</button>
+    </form>
+  </main>
+  <noscript>Ative o JavaScript para entrar no Estúdio.</noscript>
+
+  <template id="estudio">
   <aside class="lateral" aria-label="Estúdio">
     <div class="marca">
       <span class="marca-simbolo" aria-hidden="true">&gt;_</span>
@@ -48,6 +64,7 @@
         <span class="pendentes" id="pendentes" role="status" hidden></span>
         <a class="btn fantasma topo-radio" href="./" target="_blank" rel="noopener">Ver a rádio <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m-1-8H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a>
         <button type="button" class="btn primario" data-ir="publicar"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>Publicar</button>
+        <button type="button" class="btn fantasma" id="sair">Sair</button>
       </div>
     </header>
 
@@ -361,6 +378,7 @@
   </dialog>
 
   <audio id="previa"></audio>
-  <script type="module" src="assets/admin.js?v=agenda-1"></script>
+  </template>
+  <script type="module" src="assets/admin-login.js?v=login-1"></script>
 </body>
 </html>

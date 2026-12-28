@@ -37,7 +37,9 @@ Vinheta de identificação a cada N músicas e vinheta de abertura quando muda o
 3. Permissions > Repository permissions > **Contents: Read and write**.
 4. Copie o token e cole na aba **Publicar** do Estúdio. Ele fica salvo só no seu navegador.
 
-Sem o token, qualquer pessoa pode abrir o admin.html, mas ninguém consegue alterar a rádio.
+O Estúdio pede login (Supabase Auth, projeto "Contas da Casa") e só abre para a conta do admin,
+definida em `assets/admin-login.js`. O código é público no repositório: quem impede alterações
+na rádio é o token, que nunca deve ser gravado nos arquivos do site.
 
 ## Rotina de produção
 

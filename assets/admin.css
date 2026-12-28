@@ -418,3 +418,13 @@ dialog { max-height: calc(100dvh - 32px); }
   .agenda-item .linha-extra { grid-template-columns: 1fr 1fr; }
   .agenda-item .linha-extra > label:first-child { grid-column: 1 / -1; }
 }
+
+/* Login do Estúdio */
+.login { max-width: none; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.login-caixa { width: 100%; max-width: 380px; display: grid; gap: 16px; padding: 30px 26px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie); }
+.login-caixa .marca { padding: 0; }
+.login-caixa h1 { margin-top: 8px; font-size: 1.5rem; }
+.login-caixa label { display: grid; gap: 6px; color: var(--suave); }
+.login-caixa input { width: 100%; min-height: 44px; font-size: 16px; color: var(--texto); }
+.login-aviso { margin: 0; color: var(--perigo); }
+.login-aviso:empty { display: none; }
