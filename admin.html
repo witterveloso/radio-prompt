@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css?v=visor-1">
+  <link rel="stylesheet" href="assets/admin.css?v=acessos-1">
 </head>
 <body>
   <main class="login" id="login" hidden>
@@ -78,6 +78,11 @@
             <p>Gerencie a marca e as capas que aparecem no player da Rádio Prompt.</p>
             <a class="btn apresentacao-btn" href="#galeriaCapas">Ver biblioteca de capas <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
           </div>
+        </div>
+
+        <div class="contador" id="contador">
+          <span class="contador-digitos" id="contadorDigitos" aria-hidden="true"></span>
+          <p><span class="somente-leitor" id="contadorLeitor"></span><strong aria-hidden="true">acessos à página da rádio</strong><span id="contadorHoje">Carregando</span></p>
         </div>
 
         <div class="metricas" aria-label="Acervo da rádio">
@@ -461,6 +466,6 @@
 
   <audio id="previa"></audio>
   </template>
-  <script type="module" src="assets/admin-login.js?v=visor-1"></script>
+  <script type="module" src="assets/admin-login.js?v=acessos-1"></script>
 </body>
 </html>

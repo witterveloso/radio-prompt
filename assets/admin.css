@@ -552,3 +552,33 @@ dialog { max-height: calc(100dvh - 32px); }
   .roteiro-area .tabela th, .roteiro-area .tabela td { padding-inline: 7px; }
   .roteiro-area .regressivo { min-width: 0; font-size: .78rem; }
 }
+
+/* Contador de acessos (só no Estúdio) */
+.contador { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 18px; margin: 18px 0; padding: 16px 20px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie); }
+.contador { --ciano: #35e0ff; --vermelho: #ff5470; --ambar: #ffb03a; --preto: #080b16; }
+.contador-digitos { display: flex; gap: 4px; }
+.contador-digitos span {
+  --cor: var(--ciano);
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent);
+  border-radius: 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 24%, var(--preto)) 50%, color-mix(in srgb, var(--cor) 11%, var(--preto)) 50%);
+  color: var(--cor);
+  font: 800 1.4rem / 1 Montserrat, sans-serif;
+  font-variant-numeric: tabular-nums;
+  animation: contador-vira .5s calc(var(--i) * 60ms) both ease-out;
+}
+.contador-digitos span:nth-child(6n + 2) { --cor: #7f9bff; }
+.contador-digitos span:nth-child(6n + 3) { --cor: #b98bff; }
+.contador-digitos span:nth-child(6n + 4) { --cor: #ff5fe2; }
+.contador-digitos span:nth-child(6n + 5) { --cor: var(--vermelho); }
+.contador-digitos span:nth-child(6n) { --cor: var(--ambar); }
+.contador p { margin: 0; line-height: 1.35; color: var(--suave); font-size: .84rem; }
+.contador strong { display: block; color: var(--texto); font-size: 1rem; }
+@keyframes contador-vira { from { opacity: 0; transform: rotateX(80deg); } }
+@media (max-width: 355px) { .contador-digitos span { width: 27px; height: 37px; font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .contador-digitos span { animation: none; } }
+.somente-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
