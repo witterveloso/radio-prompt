@@ -481,3 +481,4 @@ img { display: block; max-width: 100%; }
   .terminal-abas button { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .giro-texto { animation: none; } }
+.rodape-privacidade { flex-basis: 100%; margin: 0; color: var(--suave); font-size: .72rem; line-height: 1.5; }

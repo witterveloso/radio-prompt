@@ -582,3 +582,16 @@ dialog { max-height: calc(100dvh - 32px); }
 @media (max-width: 355px) { .contador-digitos span { width: 27px; height: 37px; font-size: 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { .contador-digitos span { animation: none; } }
 .somente-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Acessos por cidade */
+.acessos-cidades { margin: 0 0 18px; padding: 18px 20px; border: 1px solid var(--borda); border-radius: 14px; background: var(--superficie); }
+.acessos-cidades h2 { margin: 0 0 10px; }
+.acessos-rolagem { max-height: 420px; overflow-y: auto; }
+.acessos-cidades table { width: 100%; border-collapse: collapse; }
+.acessos-cidades thead th { position: sticky; top: 0; background: var(--superficie); color: var(--suave); font-size: .82rem; font-weight: 500; }
+.acessos-cidades th, .acessos-cidades td { padding: 9px 0; text-align: right; font-variant-numeric: tabular-nums; }
+.acessos-cidades th:first-child { text-align: left; }
+.acessos-cidades td { width: 72px; font-weight: 600; }
+.acessos-cidades tbody th { font-weight: 500; padding-bottom: 12px; background: linear-gradient(var(--sinal), var(--sinal)) 0 100% / var(--parte) 3px no-repeat; }
+.acessos-cidades p { margin: 8px 0 0; color: var(--suave); font-size: .82rem; }
+.acessos-cidades p:empty { display: none; }

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css?v=acessos-1">
+  <link rel="stylesheet" href="assets/admin.css?v=acessos-2">
 </head>
 <body>
   <main class="login" id="login" hidden>
@@ -84,6 +84,18 @@
           <span class="contador-digitos" id="contadorDigitos" aria-hidden="true"></span>
           <p><span class="somente-leitor" id="contadorLeitor"></span><strong aria-hidden="true">acessos à página da rádio</strong><span id="contadorHoje">Carregando</span></p>
         </div>
+
+        <section class="acessos-cidades" aria-labelledby="tituloCidades">
+          <h2 id="tituloCidades">Acessos por cidade</h2>
+          <div class="acessos-rolagem" tabindex="0" role="region" aria-labelledby="tituloCidades">
+            <table id="acessosTabela" hidden>
+              <thead><tr><th scope="col">Cidade</th><th scope="col">Hoje</th><th scope="col">Total</th></tr></thead>
+              <tbody id="acessosCidades"></tbody>
+            </table>
+          </div>
+          <p id="acessosSemCidade"></p>
+          <p>Localização aproximada pela internet do ouvinte: no celular, pode aparecer a cidade da operadora.</p>
+        </section>
 
         <div class="metricas" aria-label="Acervo da rádio">
           <button type="button" data-ir="musicas" class="metrica">
@@ -466,6 +478,6 @@
 
   <audio id="previa"></audio>
   </template>
-  <script type="module" src="assets/admin-login.js?v=acessos-1"></script>
+  <script type="module" src="assets/admin-login.js?v=acessos-2"></script>
 </body>
 </html>
