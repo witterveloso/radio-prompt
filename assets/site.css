@@ -482,3 +482,52 @@ img { display: block; max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .giro-texto { animation: none; } }
 .rodape-privacidade { flex-basis: 100%; margin: 0; color: var(--suave); font-size: .72rem; line-height: 1.5; }
+
+/* ---------- Playlist do ouvinte ---------- */
+.minha-playlist { margin-top: 25px; scroll-margin-top: 6px; }
+.minha-playlist .secao-topo { margin-bottom: 12px; }
+.pl-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pl-colunas .coluna { display: flex; flex-direction: column; }
+.pl-colunas h3 { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: -.02em; }
+#plBusca { width: 100%; min-height: 44px; margin-top: 11px; padding: 8px 13px; border: 1px solid var(--borda); border-radius: 9px; background: var(--preto); color: var(--texto); font-size: 1rem; }
+#plBusca::placeholder { color: var(--suave); }
+.pl-lista { position: relative; max-height: 426px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #3b4a68 transparent; }
+.pl-lista svg { width: 19px; height: 19px; }
+#plAcervo li { display: block; padding: 0; }
+.pl-escolha { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 32px; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 7px 6px 7px 0; border: 0; background: none; color: inherit; text-align: left; }
+.pl-escolha:hover .t { color: var(--ciano); }
+.pl-escolha:focus-visible, .pl-tocar:focus-visible { outline-offset: -2px; }
+.pl-marca { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #45587a; border-radius: 50%; color: #d6e5f4; }
+.pl-escolha[aria-pressed="true"] .pl-marca { border-color: var(--ciano); background: var(--ciano); color: #061127; }
+.pl-topo { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.pl-topo span { color: var(--suave); font-size: .76rem; }
+.pl-limpar { min-height: 36px; margin-left: auto; padding: 4px 8px; border: 0; background: none; color: var(--suave); font-size: .78rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.pl-limpar:hover { color: var(--texto); }
+.pl-vazia { margin: 14px 0; padding: 26px 18px; border: 1px dashed #3b4a68; border-radius: 10px; color: var(--suave); text-align: center; }
+#plMinha li { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px; padding-block: 6px; background: transparent; }
+#plMinha li.atual .t { color: var(--ciano); }
+#plMinha li.arrastando { border-radius: 9px; background: #22304d; }
+.pl-alca { display: grid; place-items: center; height: 44px; color: #7f8fac; cursor: grab; touch-action: none; }
+.arrastando .pl-alca { cursor: grabbing; }
+.pl-tocar { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.pl-tocar:hover .t { color: var(--ciano); }
+.pl-acoes { display: flex; }
+.pl-acoes button { display: grid; place-items: center; width: 36px; height: 44px; border: 0; border-radius: 8px; background: none; color: #c3cde2; }
+.pl-acoes button:hover:not(:disabled) { background: #22304d; color: var(--texto); }
+.pl-acoes button:disabled { opacity: .28; cursor: default; }
+.pl-principal { width: 100%; margin-top: 14px; }
+.pl-principal svg { width: 21px; height: 21px; fill: currentColor; }
+.pl-principal:disabled { cursor: default; }
+.controles-playlist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.controles-playlist button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border: 1px solid #354862; border-radius: 9px; background: #1a243b; color: #e6eefa; font-size: .78rem; font-weight: 700; }
+.controles-playlist button:hover { border-color: var(--ciano); color: var(--ciano); }
+.controles-playlist i { width: 7px; height: 7px; border-radius: 50%; background: var(--vermelho); }
+.no-ar[data-status="playlist"] { border-color: #1f7f92; background: #0c2b38; color: #a5f1ff; }
+.no-ar[data-status="playlist"] i { background: var(--ciano); box-shadow: none; }
+@media (max-width: 690px) {
+  .minha-playlist { margin-top: 22px; }
+  .pl-colunas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pl-lista { max-height: 350px; }
+  .menu-longo { display: none; }
+  body.com-mini .aviso { z-index: 41; bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 74px); }
+}

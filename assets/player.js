@@ -2,6 +2,7 @@ import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA,
 } from "./motor.js?v=sem-repique-1";
+import { configurarPlaylist } from "./playlist.js?v=playlist-1";
 
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");
@@ -23,6 +24,8 @@ let chaveAudio = null;     // item carregado no <audio>
 let dadosPendentes = null; // atualização da grade aguardando a troca de faixa
 let analisador = null, ctxAudio = null;
 let transmissaoAtiva;
+let playlist = null;       // tela e lista do ouvinte (playlist.js)
+let minhaVez = null;       // tocando a playlist: { id, indice, falhas }
 
 const chave = (a) => `${a.data}#${a.indice}`;
 
@@ -57,6 +60,7 @@ function mostrarCapa(ref, genero) {
 }
 
 function mostrarItem(a) {
+  if (minhaVez) return mostrarDaPlaylist();
   const { item, bloco } = a;
   const ref = item.ref;
   const { titulo, artista, tipo } = descreverItem(item);
@@ -99,8 +103,23 @@ function linhaLista(x) {
 }
 
 function renderizarListas() {
-  const prox = prog.proximas(4), ant = prog.anteriores(5);
+  $("tituloProximas").textContent = minhaVez ? "A seguir na sua playlist" : "A seguir";
+  const ant = prog.anteriores(5);
+  if (minhaVez) {
+    const resto = restoDaPlaylist().slice(0, 4).map((ref) => {
+      const li = linhaLista({ tipo: "musica", ref, inicio: 0 });
+      li.querySelector(".hora").textContent = formatarTempo(ref.duracao);
+      return li;
+    });
+    el.proximas.replaceChildren(...resto, Object.assign(document.createElement("li"), { className: "vazio", textContent: "Quando a playlist acabar, a rádio volta ao vivo." }));
+    return renderizarAnteriores(ant);
+  }
+  const prox = prog.proximas(4);
   el.proximas.replaceChildren(...(prox.length ? prox.map(linhaLista) : [Object.assign(document.createElement("li"), { className: "vazio", textContent: "A programação aparece aqui." })]));
+  renderizarAnteriores(ant);
+}
+
+function renderizarAnteriores(ant) {
   el.anteriores.replaceChildren(...(ant.length ? ant.map(linhaLista) : [Object.assign(document.createElement("li"), { className: "vazio", textContent: "Você acabou de chegar. Fique por aqui." })]));
 }
 
@@ -186,10 +205,115 @@ function pararUI() {
 function pausar() {
   audio.pause();
   pararUI();
+  if (minhaVez) { estadoDaPlaylist(); return; }
   document.title = `${prog.config.nome || "Rádio Prompt"} · música criada por IA, 24 horas no ar`;
 }
 
-audio.addEventListener("ended", () => { if (tocando) tick(true); });
+audio.addEventListener("ended", () => {
+  if (!tocando) return;
+  if (minhaVez) avancarPlaylist(1); else tick(true);
+});
+audio.addEventListener("playing", () => { if (minhaVez) minhaVez.falhas = 0; });
+
+/* ---------- playlist do ouvinte ----------
+   Enquanto ela toca, o relógio da rádio segue andando; no fim, o player volta para o ponto ao vivo. */
+const musicaPorId = (id) => prog.musicas.find((m) => m.id === id);
+
+function restoDaPlaylist() {
+  const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
+  return ids.slice(i >= 0 ? i + 1 : minhaVez.indice).map(musicaPorId).filter(Boolean);
+}
+
+function tocarPlaylist(id) {
+  const ref = musicaPorId(id);
+  if (!ref) return;
+  minhaVez = { id, indice: Math.max(0, playlist.ids().indexOf(id)), falhas: minhaVez?.falhas || 0 };
+  prepararAnalisador();
+  if (ctxAudio && ctxAudio.state === "suspended") ctxAudio.resume();
+  tocando = true;
+  chaveAudio = null;
+  document.body.classList.add("tocando");
+  audio.src = ref.arquivo;
+  audio.play().catch((e) => { if (e.name === "NotAllowedError") { pausar(); aviso("Toque em Continuar para ouvir."); } });
+  mostrarDaPlaylist();
+}
+
+function avancarPlaylist(passo) {
+  const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
+  // se a música atual foi tirada da lista, a próxima é a que ficou no lugar dela
+  const alvo = i >= 0 ? i + passo : minhaVez.indice + (passo < 0 ? -1 : 0);
+  if (alvo < 0) { audio.currentTime = 0; return; }
+  if (alvo < ids.length) tocarPlaylist(ids[alvo]);
+  else voltarAoVivo("Sua playlist terminou. Voltamos ao vivo.");
+}
+
+function voltarAoVivo(mensagem) {
+  minhaVez = null;
+  if (dadosPendentes) { aplicarDados(dadosPendentes); dadosPendentes = null; }
+  chaveTela = null;
+  estadoDaPlaylist();
+  sintonizar();
+  if (mensagem) aviso(mensagem);
+}
+
+function continuarPlaylist() {
+  if (ctxAudio && ctxAudio.state === "suspended") ctxAudio.resume();
+  tocando = true;
+  document.body.classList.add("tocando");
+  audio.play().catch(() => pausar());
+  estadoDaPlaylist();
+}
+
+/* botões e selos que mudam entre "ao vivo" e "sua playlist" */
+function estadoDaPlaylist() {
+  const ativa = Boolean(minhaVez);
+  $("controlesPlaylist").hidden = !ativa;
+  document.body.classList.toggle("na-playlist", ativa);
+  playlist.marcar(minhaVez?.id ?? null, tocando);
+  if (!ativa) {
+    if (transmissaoAtiva) { el.indicador.dataset.status = "ativo"; el.statusTransmissao.textContent = "Ao vivo"; }
+    return;
+  }
+  const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
+  if (i >= 0) minhaVez.indice = i;
+  const texto = tocando ? "Pausar" : "Continuar";
+  el.playTxt.textContent = texto;
+  el.play.setAttribute("aria-label", texto);
+  el.selo.textContent = i >= 0 ? `Sua playlist · ${i + 1} de ${ids.length}` : "Sua playlist";
+  el.indicador.dataset.status = "playlist";
+  el.statusTransmissao.textContent = "Sua playlist";
+  document.title = `${tocando ? "▶ " : ""}${el.titulo.textContent} · ${prog.config.nome || "Rádio Prompt"}`;
+  renderizarListas();
+}
+
+function mostrarDaPlaylist() {
+  const ref = musicaPorId(minhaVez.id);
+  if (!ref) return;
+  const { titulo, artista } = descreverItem({ tipo: "musica", ref });
+  el.titulo.textContent = titulo;
+  el.artista.textContent = artista;
+  el.genero.hidden = !ref.genero;
+  el.genero.textContent = ref.genero || "";
+  el.modelo.textContent = ref.modelo || "IA";
+  el.prompt.textContent = ref.prompt || "Prompt não informado para esta faixa.";
+  mostrarCapa(ref, ref.genero);
+  atualizarMediaSession({ item: { tipo: "musica", ref }, bloco: { nome: "Sua playlist" } });
+  estadoDaPlaylist();
+}
+
+function mostrarProgressoDaPlaylist() {
+  const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : Number(musicaPorId(minhaVez.id)?.duracao) || 1;
+  const t = audio.currentTime || 0;
+  el.fill.style.width = `${Math.min(100, (t / dur) * 100)}%`;
+  el.decorrido.textContent = formatarTempo(t);
+  el.total.textContent = formatarTempo(dur);
+}
+
+function alternar() {
+  if (tocando) pausar();
+  else if (minhaVez) continuarPlaylist();
+  else sintonizar();
+}
 audio.addEventListener("error", () => {
   if (!tocando) return;
   // Se o armazenamento recusar a origem do site (CORS), toca assim mesmo, sem o visualizador.
@@ -198,11 +322,16 @@ audio.addEventListener("error", () => {
     const src = audio.src, t = audio.currentTime;
     audio.removeAttribute("crossorigin");
     audio.src = src;
-    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
+    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (minhaVez ? 0 : prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
     audio.play().catch(() => {});
     return;
   }
   console.warn("Falha ao carregar", audio.src);
+  if (minhaVez) {
+    if (++minhaVez.falhas >= 3) voltarAoVivo("Não consegui tocar sua playlist agora. Voltamos ao vivo.");
+    else avancarPlaylist(1);
+    return;
+  }
   setTimeout(() => tocando && tick(true), 3000); // tenta de novo no próximo tique
 });
 
@@ -238,6 +367,7 @@ function tick(forcar = false) {
   const { seg } = prog.partesNoFuso(agora);
   el.relogio.textContent = `${segParaHora(seg)} · horário de Brasília`;
   el.agora.style.left = `${(seg / DIA) * 100}%`;
+  if (minhaVez) { mostrarProgressoDaPlaylist(); return; }
   atualizarTransmissao(Boolean(a));
   if (!a) return;
 
@@ -313,7 +443,9 @@ function atualizarMediaSession(a) {
     album: `${prog.config.nome || "Rádio Prompt"} · ${a.bloco.nome}`,
     artwork: arte,
   });
-  navigator.mediaSession.setActionHandler("play", sintonizar);
+  navigator.mediaSession.setActionHandler("play", minhaVez ? continuarPlaylist : sintonizar);
+  navigator.mediaSession.setActionHandler("previoustrack", minhaVez ? () => avancarPlaylist(-1) : null);
+  navigator.mediaSession.setActionHandler("nexttrack", minhaVez ? () => avancarPlaylist(1) : null);
   navigator.mediaSession.setActionHandler("pause", pausar);
 }
 
@@ -324,12 +456,13 @@ function aplicarDados(d) {
   rodape(prog.config);
   chaveTela = null;
   if (tocando) chaveAudio = null;
+  playlist?.atualizar();
 }
 
 async function recarregar() {
   const novo = await carregarDados();
   if (JSON.stringify(novo) === JSON.stringify(dados)) return;
-  if (tocando) dadosPendentes = novo; else { aplicarDados(novo); tick(); }
+  if (tocando || minhaVez) dadosPendentes = novo; else { aplicarDados(novo); tick(); }
 }
 
 function rodape(config) {
@@ -355,7 +488,16 @@ async function iniciar() {
   rodape(prog.config);
   prog.sincronizarRelogio().then(() => tick());
   el.play.disabled = false;
-  el.play.addEventListener("click", () => (tocando ? pausar() : sintonizar()));
+  playlist = configurarPlaylist({
+    musicas: () => prog.musicas,
+    miniCapa,
+    tocar: (id) => (minhaVez?.id === id && !tocando ? continuarPlaylist() : tocarPlaylist(id)),
+    mudou: () => { if (minhaVez) estadoDaPlaylist(); },
+  });
+  $("plAnterior").addEventListener("click", () => (audio.currentTime > 4 ? (audio.currentTime = 0) : avancarPlaylist(-1)));
+  $("plProxima").addEventListener("click", () => avancarPlaylist(1));
+  $("plAoVivo").addEventListener("click", () => voltarAoVivo());
+  el.play.addEventListener("click", alternar);
   $("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value); });
   audio.volume = Number($("volume").value);
   $("botaoCompartilhar").addEventListener("click", async () => {
@@ -366,7 +508,7 @@ async function iniciar() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.code === "Space" && e.target === document.body && !e.repeat && !e.defaultPrevented) {
-      e.preventDefault(); tocando ? pausar() : sintonizar();
+      e.preventDefault(); alternar();
     }
   });
   desenharEspectro();

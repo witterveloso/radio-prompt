@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=contador-3">
+  <link rel="stylesheet" href="assets/site.css?v=playlist-1">
 </head>
 <body>
   <a class="pular" href="#ao-vivo">Ir para o player</a>
@@ -30,8 +30,9 @@
       </a>
       <nav class="menu" aria-label="Navegação principal">
         <a href="#ao-vivo">Ao vivo</a>
+        <a href="#playlist">Sua playlist</a>
         <a href="#programacao">Programação</a>
-        <a href="#cafe">Café com o Algoritmo</a>
+        <a href="#cafe">Café<span class="menu-longo"> com o Algoritmo</span></a>
       </nav>
       <div class="topo-status">
         <span class="relogio" id="relogio"></span>
@@ -77,6 +78,11 @@
             <button class="botao-compartilhar" id="botaoCompartilhar" aria-label="Compartilhar a rádio" title="Compartilhar a rádio">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 10.7l6.8-3.9M8.6 13.3l6.8 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="5.5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="18.5" r="3"/></svg>
             </button>
+          </div>
+          <div class="controles-playlist" id="controlesPlaylist" hidden>
+            <button type="button" id="plAnterior">Anterior</button>
+            <button type="button" id="plProxima">Próxima</button>
+            <button type="button" id="plAoVivo"><i aria-hidden="true"></i>Voltar ao vivo</button>
           </div>
         </div>
 
@@ -129,13 +135,34 @@
 
     <section class="faixas" aria-label="Sequência da programação">
       <div class="coluna">
-        <h2 class="secao-titulo">A seguir</h2>
+        <h2 class="secao-titulo" id="tituloProximas">A seguir</h2>
         <ol class="lista-faixas" id="listaProximas"></ol>
       </div>
       <div class="coluna">
         <h2 class="secao-titulo">Tocou agora há pouco</h2>
         <ol class="lista-faixas" id="listaAnteriores"></ol>
       </div>
+    </section>
+
+    <section class="minha-playlist" id="playlist" aria-labelledby="tituloPlaylist">
+      <div class="secao-topo">
+        <h2 class="secao-titulo" id="tituloPlaylist">Monte sua playlist</h2>
+        <p>Escolha as músicas e a ordem. Quando ela terminar, a rádio volta ao vivo.</p>
+      </div>
+      <div class="pl-colunas">
+        <div class="coluna">
+          <h3 id="tituloAcervo">Músicas da rádio</h3>
+          <input type="search" id="plBusca" placeholder="Buscar música" aria-label="Buscar música" autocomplete="off">
+          <ul class="lista-faixas pl-lista" id="plAcervo" aria-labelledby="tituloAcervo"></ul>
+        </div>
+        <div class="coluna">
+          <div class="pl-topo"><h3 id="tituloMinha">Sua playlist</h3><span id="plResumo"></span><button type="button" class="pl-limpar" id="plLimpar" hidden>Esvaziar</button></div>
+          <p class="pl-vazia" id="plVazia">Toque em uma música da lista para começar. Sua playlist fica salva neste aparelho.</p>
+          <ol class="lista-faixas pl-lista" id="plMinha" aria-labelledby="tituloMinha"></ol>
+          <button type="button" class="botao-play pl-principal" id="plTocar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg><span>Tocar minha playlist</span></button>
+        </div>
+      </div>
+      <p class="somente-leitor" id="plAnuncio" role="status"></p>
     </section>
 
     <section class="grade" id="programacao" aria-labelledby="tituloGrade">
@@ -235,7 +262,7 @@
   })();
   </script>
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-  <script type="module" src="assets/player.js?v=sem-repique-1"></script>
+  <script type="module" src="assets/player.js?v=playlist-1"></script>
   <script type="module" src="assets/noticias.js?v=2"></script>
   <script type="module" src="assets/contador.js?v=3"></script>
 
@@ -262,7 +289,7 @@
       var img = $("capaImg");
       $("miniCapa").src = (!img.hidden && img.getAttribute("src")) ? img.getAttribute("src") : "assets/radio-logo.webp";
       var tocando = document.body.classList.contains("tocando");
-      $("miniPlay").setAttribute("aria-label", tocando ? "Pausar" : "Ouvir ao vivo");
+      $("miniPlay").setAttribute("aria-label", principal.getAttribute("aria-label"));
       $("miniPlay").disabled = principal.disabled;
     }
     $("miniPlay").addEventListener("click", function () { principal.click(); });
@@ -270,7 +297,7 @@
     ["faixaTitulo", "faixaArtista"].forEach(function (id) { obs.observe($(id), { childList: true, characterData: true, subtree: true }); });
     obs.observe($("capaImg"), { attributes: true, attributeFilter: ["src", "hidden"] });
     obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
-    obs.observe(principal, { attributes: true, attributeFilter: ["disabled"] });
+    obs.observe(principal, { attributes: true, attributeFilter: ["disabled", "aria-label"] });
     var visivel = true;
     function aplicar() { mini.hidden = visivel; document.body.classList.toggle("com-mini", !visivel); }
     if ("IntersectionObserver" in window) {
