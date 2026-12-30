@@ -1,7 +1,7 @@
 import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA,
-} from "./motor.js?v=semana-1";
+} from "./motor.js?v=sem-repique-1";
 
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");

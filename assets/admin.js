@@ -1,9 +1,10 @@
 import {
   carregarDados, Programacao, desenharCapa, formatarTempo, segParaHora, horaParaSeg,
   escapar, normalizarGenero, DIA,
-} from "./motor.js?v=semana-1";
-import { configurarGradeSemanal } from "./admin-grade.js?v=semana-1";
-import { animarVisor, configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=visor-1";
+  vinhetaLonga,
+} from "./motor.js?v=sem-repique-1";
+import { configurarGradeSemanal } from "./admin-grade.js?v=sem-repique-1";
+import { animarVisor, configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=sem-repique-1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -932,7 +933,7 @@ function renderizarVinhetas() {
   tb.innerHTML = estado.vinhetas.map((v, i) => `
     <tr>
       <td><b>${escapar(v.nome)}</b>${arquivosNovos.has(v.arquivo) ? `<span class="novo">novo</span>` : ""}</td>
-      <td><span class="tag">${TIPOS_VINHETA[v.tipo] || TIPOS_VINHETA.identificacao}</span></td>
+      <td><span class="tag">${TIPOS_VINHETA[v.tipo] || TIPOS_VINHETA.identificacao}</span>${vinhetaLonga(v) ? `<br><small>Mais de 2 min: fora da rotação automática</small>` : ""}</td>
       <td class="mono">${formatarTempo(v.duracao)}</td>
       <td><label class="chave"><input type="checkbox" ${v.ativa !== false ? "checked" : ""} data-vativa="${i}"><span></span></label></td>
       <td class="td-acoes">

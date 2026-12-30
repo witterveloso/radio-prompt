@@ -7,6 +7,11 @@
 
 export const DIA = 86400;
 
+/* arquivo de vinheta mais longo que isso (em segundos) não entra na rotação automática:
+   costuma ser exportação com várias vinhetas ou silêncio no fim. Na grade ou em horário fixo ele toca. */
+export const VINHETA_MAX = 120;
+export const vinhetaLonga = (v) => v.tipo !== "avulsa" && Number(v.duracao) > VINHETA_MAX;
+
 /* ---------- utilidades ---------- */
 export function hashTexto(str) {
   let h1 = 0xdeadbeef ^ 0, h2 = 0x41c6ce57 ^ 0;
@@ -271,8 +276,8 @@ export class Programacao {
     const blocoEmDia = (seg) => this.blocoEm(seg, data);
 
     // vinheta "avulsa" só toca em roteiro ou horário fixo
-    const ids = this.vinhetas.filter((v) => v.tipo !== "abertura" && v.tipo !== "avulsa");
-    const aberturas = this.vinhetas.filter((v) => v.tipo === "abertura");
+    const ids = this.vinhetas.filter((v) => v.tipo !== "abertura" && v.tipo !== "avulsa" && !vinhetaLonga(v));
+    const aberturas = this.vinhetas.filter((v) => v.tipo === "abertura" && !vinhetaLonga(v));
     const N = Number(this.config.vinhetaACadaMusicas) || 0;
     const sacos = new Map();
     const rodadas = new Map();
@@ -303,7 +308,14 @@ export class Programacao {
       return combinarDuracoes(pool, folga, limiteExato() === DIA ? 0 : 1.5, TOLERANCIA_CORTE);
     };
 
+    /* nunca duas vinhetas seguidas: a segunda é pulada, venha de onde vier */
+    const ultimoFoiVinheta = () => linha[linha.length - 1]?.tipo === "vinheta";
     const empurrar = (tipo, ref, bloco, extra = {}) => {
+      if (tipo === "vinheta" && ultimoFoiVinheta()) {
+        if (!extra._fixo || linha[linha.length - 1]._fixo) return;
+        /* a de horário fixo tem preferência: sai a automática ou a do roteiro que tocaria antes */
+        t = linha.pop().inicio;
+      }
       const d = Math.max(1, Number(ref.duracao));
       const limite = extra._fixo ? DIA : extra.roteiroId ? Math.min(limiteFixo(), DIA) : limiteExato();
       const fim = Math.min(t + d, limite);
@@ -424,7 +436,8 @@ export class Programacao {
       empurrar("musica", musica, bloco);
       ultima = musica;
       cont++;
-      if (N > 0 && ids.length && cont % N === 0 && t < DIA && blocoEmDia(t).id === bloco.id && !plano.length && cabeInteira(ids[idxVinheta % ids.length])) {
+      if (N > 0 && ids.length && cont % N === 0 && t < DIA && blocoEmDia(t).id === bloco.id && !plano.length && cabeInteira(ids[idxVinheta % ids.length])
+        && t + Number(ids[idxVinheta % ids.length].duracao) < DIA - 60) { // perto da meia-noite não, para não encostar na primeira do dia seguinte
         empurrar("vinheta", ids[idxVinheta++ % ids.length], bloco);
       }
     }

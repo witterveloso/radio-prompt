@@ -7,7 +7,8 @@
 import {
   Programacao, combinarDuracoes, diaDaSemana, proximaData, escapar, formatarTempo,
   normalizarGenero, paletaDe, segParaHms, segParaHora, DIA,
-} from "./motor.js?v=semana-1";
+  vinhetaLonga,
+} from "./motor.js?v=sem-repique-1";
 
 const SEMANA = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"];
 const NOMES = { seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" };
@@ -308,7 +309,7 @@ export function configurarGradeSemanal({ lerEstado, lerPublicado, mudou, avisar,
   function intercalarVinhetas() {
     const n = Math.max(1, Number($("#intercalarN").value) || 3);
     const r = acharRoteiro(aberta.dia, aberta.hora);
-    const vinhetas = lerEstado().vinhetas.filter((v) => v.ativa !== false && v.tipo !== "abertura");
+    const vinhetas = lerEstado().vinhetas.filter((v) => v.ativa !== false && v.tipo !== "abertura" && !vinhetaLonga(v));
     if (!r?.itens.some((x) => x.tipo === "musica")) { avisar("Coloque músicas no roteiro antes de intercalar vinhetas."); return; }
     if (!vinhetas.length) { avisar("Cadastre pelo menos uma vinheta."); return; }
     const novos = [];
