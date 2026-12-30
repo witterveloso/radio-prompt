@@ -182,10 +182,39 @@ function prepararAnalisador() {
   }
 }
 
+/* Vinhetas, conteúdos e episódios têm fala: começam sempre da primeira palavra e vão até a última.
+   O pequeno atraso do carregamento é recuperado na música seguinte, que entra no ponto ao vivo. */
+const FALA_INICIO = 10; // até este ponto (s), quem sintoniza ouve a fala desde o começo
+const FALA_ESPERA = 15; // quanto a faixa seguinte espera, no máximo, a fala terminar (s)
+const temFala = (item) => item.tipo === "vinheta" || Boolean(item.ref._episodio);
+let fala = null;     // fala tocando desde o começo: { fimMs }
+let adiantada = null; // próxima fala já baixada: { arquivo, url }
+
+function adiantarFala(a) {
+  if (a.restante > 25) return;
+  const prox = prog.sequencia(a.data, a.indice, 1)[0];
+  if (prox?.tipo !== "vinheta" || vinhetaLonga(prox.ref) || adiantada?.arquivo === prox.ref.arquivo) return;
+  if (adiantada?.url) URL.revokeObjectURL(adiantada.url);
+  const esta = adiantada = { arquivo: prox.ref.arquivo, url: null };
+  fetch(esta.arquivo).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+    if (b && adiantada === esta) esta.url = URL.createObjectURL(b);
+  }).catch(() => {}); // sem isso, ela carrega na hora, como as outras
+}
+
+function falaTerminando() {
+  return Boolean(fala) && !audio.ended && !audio.paused && prog.agoraMs() < fala.fimMs + FALA_ESPERA * 1000;
+}
+
 function carregarNoAudio(a) {
+  const novo = chaveAudio !== chave(a);
   chaveAudio = chave(a);
-  audio.src = a.item.ref.arquivo;
+  const inteira = novo && temFala(a.item) && a.offset <= FALA_INICIO;
+  // a que tem hora marcada para ser cortada continua sendo cortada
+  fala = inteira ? { fimMs: a.item._cortada ? 0 : prog.agoraMs() + a.restante * 1000 } : null;
+  const { arquivo } = a.item.ref;
+  audio.src = adiantada?.arquivo === arquivo && adiantada.url ? adiantada.url : arquivo;
   const pular = () => {
+    if (inteira) return;
     const atual = prog.noAr();
     if (atual && chave(atual) === chaveAudio) {
       try { audio.currentTime = atual.offset; } catch (e) {}
@@ -199,6 +228,7 @@ function carregarNoAudio(a) {
 }
 
 function sintonizar() {
+  fala = null;
   const a = prog.noAr();
   if (!a) { aviso("Não há áudio disponível na programação."); return; }
   prepararAnalisador();
@@ -254,6 +284,7 @@ function tocarArquivoDaPlaylist(ref) {
   if (ctxAudio && ctxAudio.state === "suspended") ctxAudio.resume();
   tocando = true;
   chaveAudio = null;
+  fala = null;
   document.body.classList.add("tocando");
   audio.src = ref.arquivo;
   audio.play().catch((e) => { if (e.name === "NotAllowedError") { pausar(); aviso("Toque em Continuar para ouvir."); } });
@@ -367,7 +398,7 @@ audio.addEventListener("error", () => {
     const src = audio.src, t = audio.currentTime;
     audio.removeAttribute("crossorigin");
     audio.src = src;
-    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (minhaVez ? 0 : prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
+    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (minhaVez || fala ? 0 : prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
     audio.play().catch(() => {});
     return;
   }
@@ -414,6 +445,7 @@ function tick(forcar = false) {
   el.relogio.textContent = `${segParaHora(seg)} · horário de Brasília`;
   el.agora.style.left = `${(seg / DIA) * 100}%`;
   if (minhaVez) { mostrarProgressoDaPlaylist(); return; }
+  if (tocando && a && chave(a) !== chaveAudio && falaTerminando()) return; // deixa a frase acabar
   atualizarTransmissao(Boolean(a));
   if (!a) return;
 
@@ -430,9 +462,10 @@ function tick(forcar = false) {
   el.total.textContent = formatarTempo(dur);
 
   if (tocando) {
-    if (k !== chaveAudio || forcar && audio.ended) {
+    adiantarFala(a);
+    if (k !== chaveAudio || forcar && audio.ended && a.restante > 3) {
       carregarNoAudio(a);
-    } else if (!audio.paused && audio.readyState >= 2) {
+    } else if (!fala && !audio.paused && audio.readyState >= 2) {
       const desvio = audio.currentTime - a.offset;
       if (Math.abs(desvio) > 4 && a.restante > 3) {
         try { audio.currentTime = a.offset; } catch (e) {}
