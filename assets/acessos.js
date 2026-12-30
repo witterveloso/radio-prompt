@@ -85,6 +85,36 @@ export function iniciarAcessos(chave, lerToken) {
     }
   }
 
-  const relogio = setInterval(() => { if (!document.hidden) consultar(); }, 60 * 1000);
+  let titulos = null;
+  async function consultarCurtidas() {
+    const avisoCurtidas = document.getElementById("curtidasAviso");
+    try {
+      titulos ??= new Map((await (await fetch("data/musicas.json", { cache: "no-store" })).json()).map((m) => [m.id, m.titulo]));
+      const r = await fetch(URL_CONTADOR.replace("radio_acessos", "radio_curtidas"), {
+        method: "POST",
+        headers: { apikey: chave, Authorization: `Bearer ${lerToken()}`, "Content-Type": "application/json" },
+        body: "{}",
+      });
+      if (!r.ok) throw new Error(r.status);
+      const curtidas = ((await r.json()) ?? []).filter((c) => titulos.has(c.musica));
+      document.getElementById("curtidasLista").replaceChildren(...curtidas.map((c) => {
+        const tr = document.createElement("tr"), nome = document.createElement("th"), td = document.createElement("td");
+        nome.scope = "row";
+        nome.textContent = titulos.get(c.musica);
+        nome.style.setProperty("--parte", `${(100 * c.total) / curtidas[0].total}%`);
+        td.textContent = numero(Number(c.total));
+        tr.append(nome, td);
+        return tr;
+      }));
+      document.getElementById("curtidasTabela").hidden = !curtidas.length;
+      avisoCurtidas.textContent = curtidas.length ? "" : "As músicas aparecem aqui quando os ouvintes começarem a curtir.";
+    } catch (e) {
+      console.warn("Curtidas indisponíveis", e);
+      avisoCurtidas.textContent = "Não foi possível atualizar as curtidas agora.";
+    }
+  }
+
+  const relogio = setInterval(() => { if (!document.hidden) { consultar(); consultarCurtidas(); } }, 60 * 1000);
   consultar();
+  consultarCurtidas();
 }

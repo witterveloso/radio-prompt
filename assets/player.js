@@ -2,7 +2,8 @@ import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA,
 } from "./motor.js?v=sem-repique-1";
-import { configurarPlaylist } from "./playlist.js?v=playlist-1";
+import { configurarPlaylist } from "./playlist.js?v=favoritas-1";
+import { favoritas } from "./favoritas.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 const audio = $("audio");
@@ -73,6 +74,7 @@ function mostrarItem(a) {
   el.genero.textContent = ref.genero || "";
   el.selo.textContent = tipo;
   el.modelo.textContent = ehMusica ? (ref.modelo || "IA") : tipo;
+  mostrarCurtir(ehMusica ? ref : null);
   mostrarCapa(ref, ehMusica ? ref.genero : "house");
   if (ehMusica) el.prompt.textContent = ref.prompt || "Prompt não informado para esta faixa.";
   else if (ref._episodio) el.prompt.textContent = ref.descricao || "Episódio da programação da rádio.";
@@ -83,6 +85,19 @@ function mostrarItem(a) {
   atualizarMediaSession(a);
   renderizarListas();
   renderizarGrade(a);
+}
+
+/* coração do player: vale para a música que está na tela */
+let naTela = null;
+function mostrarCurtir(ref) {
+  naTela = ref || null;
+  const b = $("botaoCurtir");
+  b.hidden = !naTela;
+  if (!naTela) return;
+  const curtida = favoritas.tem(naTela.id);
+  b.setAttribute("aria-pressed", curtida);
+  b.setAttribute("aria-label", `Curtir ${naTela.titulo}`);
+  b.title = curtida ? "Tirar das favoritas" : "Curtir esta música";
 }
 
 function miniCapa(ref) {
@@ -296,6 +311,7 @@ function mostrarDaPlaylist() {
   el.genero.textContent = ref.genero || "";
   el.modelo.textContent = ref.modelo || "IA";
   el.prompt.textContent = ref.prompt || "Prompt não informado para esta faixa.";
+  mostrarCurtir(ref);
   mostrarCapa(ref, ref.genero);
   atualizarMediaSession({ item: { tipo: "musica", ref }, bloco: { nome: "Sua playlist" } });
   estadoDaPlaylist();
@@ -356,6 +372,7 @@ function atualizarTransmissao(ativa) {
   el.fill.style.width = "0%";
   el.decorrido.textContent = formatarTempo(0);
   el.total.textContent = formatarTempo(0);
+  mostrarCurtir(null);
   mostrarCapa({ id: "radio-prompt" }, "ambient");
   renderizarListas();
   renderizarGrade(null);
@@ -494,6 +511,10 @@ async function iniciar() {
     tocar: (id) => (minhaVez?.id === id && !tocando ? continuarPlaylist() : tocarPlaylist(id)),
     mudou: () => { if (minhaVez) estadoDaPlaylist(); },
   });
+  $("botaoCurtir").addEventListener("click", () => {
+    if (naTela) aviso(favoritas.alternar(naTela.id) ? "Música nas suas favoritas." : "Música fora das favoritas.");
+  });
+  favoritas.aoMudar(() => mostrarCurtir(naTela));
   $("plAnterior").addEventListener("click", () => (audio.currentTime > 4 ? (audio.currentTime = 0) : avancarPlaylist(-1)));
   $("plProxima").addEventListener("click", () => avancarPlaylist(1));
   $("plAoVivo").addEventListener("click", () => voltarAoVivo());

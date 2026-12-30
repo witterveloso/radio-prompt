@@ -1,6 +1,7 @@
 /* Playlist do ouvinte: escolhe músicas, muda a ordem e guarda no próprio aparelho.
    Quem toca é o player.js; aqui ficam só a lista e a tela. */
 import { escapar, formatarTempo, normalizarGenero } from "./motor.js?v=sem-repique-1";
+import { CORACAO, favoritas } from "./favoritas.js?v=1";
 
 const GUARDADA = "radioPrompt.playlist";
 const ICONE = {
@@ -17,7 +18,7 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
   const $ = (id) => document.getElementById(id);
   const acervo = $("plAcervo"), minha = $("plMinha"), busca = $("plBusca"), anuncio = $("plAnuncio");
   const capas = new Map();
-  let ids = [], apagada = null, atual = null, tocando = false;
+  let ids = [], apagada = null, atual = null, tocando = false, soFavoritas = false;
 
   try { const g = JSON.parse(localStorage.getItem(GUARDADA)); if (Array.isArray(g)) ids = [...new Set(g.map(String))]; } catch { /* sem armazenamento */ }
 
@@ -41,18 +42,29 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
 
   function desenharAcervo() {
     const termo = normalizarGenero(busca.value);
-    const lista = musicas()
+    const ordem = favoritas.ids(), favoritasNoAr = musicas().filter((m) => favoritas.tem(m.id));
+    const lista = (soFavoritas ? favoritasNoAr : musicas())
       .filter((m) => !termo || normalizarGenero(`${m.titulo} ${m.artista || ""} ${m.genero || ""}`).includes(termo))
-      .sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR", { sensitivity: "base" }));
+      .sort((a, b) => (soFavoritas ? ordem.indexOf(a.id) - ordem.indexOf(b.id)
+        : a.titulo.localeCompare(b.titulo, "pt-BR", { sensitivity: "base" })));
+    $("plTodas").setAttribute("aria-pressed", !soFavoritas);
+    $("plFavoritas").setAttribute("aria-pressed", soFavoritas);
+    $("plQuantas").textContent = favoritasNoAr.length || "";
+    const faltam = favoritasNoAr.filter((m) => !ids.includes(m.id)).length;
+    $("plJuntar").hidden = !soFavoritas || !faltam;
     acervo.replaceChildren(...lista.map((m) => {
-      const dentro = ids.includes(m.id), li = document.createElement("li");
+      const dentro = ids.includes(m.id), curtida = favoritas.tem(m.id), li = document.createElement("li");
       li.innerHTML = `<button type="button" class="pl-escolha" data-id="${escapar(m.id)}" aria-pressed="${dentro}">
         <span class="c"></span><span class="t">${escapar(m.titulo)}<small>${escapar([m.artista, m.genero].filter(Boolean).join(" · ") || "Artista IA")}</small></span>
-        <span class="g">${formatarTempo(m.duracao)}</span><span class="pl-marca">${svg(dentro ? "feito" : "mais")}</span></button>`;
+        <span class="g">${formatarTempo(m.duracao)}</span><span class="pl-marca">${svg(dentro ? "feito" : "mais")}</span></button>
+        <button type="button" class="curtir" data-curtir="${escapar(m.id)}" aria-pressed="${curtida}" aria-label="Curtir ${escapar(m.titulo)}">${CORACAO}</button>`;
       li.querySelector(".c").replaceWith(capa(m));
       return li;
     }));
-    if (!lista.length) acervo.innerHTML = '<li class="vazio">Nenhuma música com esse nome.</li>';
+    if (!lista.length) {
+      acervo.innerHTML = `<li class="vazio">${soFavoritas && !favoritasNoAr.length
+        ? "Você ainda não curtiu nenhuma música. Toque no coração das que mais gostar." : "Nenhuma música com esse nome."}</li>`;
+    }
   }
 
   function desenharMinha() {
@@ -94,15 +106,35 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
   }
 
   acervo.addEventListener("click", (e) => {
+    const c = e.target.closest("button[data-curtir]");
+    if (c) {
+      const { curtir: id } = c.dataset, nome = porId().get(id)?.titulo || "", y = acervo.scrollTop;
+      const i = [...acervo.querySelectorAll("[data-curtir]")].indexOf(c);
+      anuncio.textContent = favoritas.alternar(id) ? `${nome} está nas suas favoritas.` : `${nome} saiu das suas favoritas.`;
+      acervo.scrollTop = y;
+      const botoes = [...acervo.querySelectorAll("[data-curtir]")];
+      (botoes.find((x) => x.dataset.curtir === id) || botoes[Math.min(i, botoes.length - 1)] || $("plFavoritas")).focus({ preventScroll: true });
+      return;
+    }
     const b = e.target.closest("button[data-id]");
     if (!b) return;
     const id = b.dataset.id, nome = porId().get(id)?.titulo || "", tinha = ids.includes(id), rolagem = acervo.scrollTop;
     apagada = null;
     alterar(tinha ? ids.filter((x) => x !== id) : [...ids, id], tinha ? `${nome} saiu da sua playlist.` : `${nome} entrou na sua playlist.`);
     acervo.scrollTop = rolagem;
-    [...acervo.querySelectorAll("button")].find((x) => x.dataset.id === id)?.focus({ preventScroll: true });
+    [...acervo.querySelectorAll("button[data-id]")].find((x) => x.dataset.id === id)?.focus({ preventScroll: true });
   });
   busca.addEventListener("input", desenharAcervo);
+  favoritas.aoMudar(desenharAcervo);
+  const filtrar = (so) => { soFavoritas = so; acervo.scrollTop = 0; desenharAcervo(); };
+  $("plTodas").addEventListener("click", () => filtrar(false));
+  $("plFavoritas").addEventListener("click", () => filtrar(true));
+  $("plJuntar").addEventListener("click", () => {
+    const mapa = porId(), novas = favoritas.ids().filter((id) => mapa.has(id) && !ids.includes(id));
+    apagada = null;
+    alterar([...ids, ...novas], `${novas.length} ${novas.length === 1 ? "favorita entrou" : "favoritas entraram"} na sua playlist.`);
+    $("plTocar").focus({ preventScroll: true });
+  });
 
   minha.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-acao]"), li = b?.closest("li");

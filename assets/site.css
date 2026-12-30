@@ -531,3 +531,20 @@ img { display: block; max-width: 100%; }
   .menu-longo { display: none; }
   body.com-mini .aviso { z-index: 41; bottom: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 74px); }
 }
+
+/* ---------- Curtir e favoritas ---------- */
+.curtir { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: #b6c7de; }
+.curtir svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; transition: transform .18s ease-out; }
+.curtir:hover { color: #ff7ac0; }
+.curtir:active svg { transform: scale(.84); }
+.curtir[aria-pressed="true"] { color: #ff4da6; }
+.curtir[aria-pressed="true"] svg { fill: currentColor; }
+.curtir:focus-visible { outline-offset: -2px; }
+#plAcervo li:not(.vazio) { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 0; }
+#plAcervo li.vazio { padding: 22px 0; }
+.pl-filtro { display: flex; gap: 7px; margin-top: 11px; }
+.pl-filtro button { min-height: 40px; padding: 6px 14px; border: 1px solid #45587a; border-radius: 999px; background: none; color: #d6e5f4; font-size: .8rem; font-weight: 700; }
+.pl-filtro button[aria-pressed="true"] { border-color: var(--ciano); background: var(--ciano); color: #061127; }
+.pl-juntar { min-height: 44px; margin-top: 12px; border: 1px solid var(--ciano); border-radius: 9px; background: none; color: var(--ciano); font-size: .84rem; font-weight: 700; }
+.pl-juntar:hover { background: #0c2b38; }
+@media (prefers-reduced-motion: reduce) { .curtir svg { transition: none; } }

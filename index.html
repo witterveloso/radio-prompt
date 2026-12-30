@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=playlist-1">
+  <link rel="stylesheet" href="assets/site.css?v=favoritas-1">
 </head>
 <body>
   <a class="pular" href="#ao-vivo">Ir para o player</a>
@@ -59,6 +59,7 @@
               <h2 id="faixaTitulo">Rádio Prompt</h2>
               <p class="faixa-artista" id="faixaArtista">Carregando a programação</p>
             </div>
+            <button type="button" class="curtir" id="botaoCurtir" aria-pressed="false" aria-label="Curtir" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.4c0 6.1-8.5 11-8.5 11z"/></svg></button>
             <canvas class="espectro" id="espectro" width="240" height="52" aria-hidden="true"></canvas>
           </div>
           <div class="progresso" aria-hidden="true">
@@ -147,13 +148,18 @@
     <section class="minha-playlist" id="playlist" aria-labelledby="tituloPlaylist">
       <div class="secao-topo">
         <h2 class="secao-titulo" id="tituloPlaylist">Monte sua playlist</h2>
-        <p>Escolha as músicas e a ordem. Quando ela terminar, a rádio volta ao vivo.</p>
+        <p>Curta suas favoritas, escolha as músicas e a ordem. No fim, a rádio volta ao vivo.</p>
       </div>
       <div class="pl-colunas">
         <div class="coluna">
           <h3 id="tituloAcervo">Músicas da rádio</h3>
+          <div class="pl-filtro" role="group" aria-label="Mostrar">
+            <button type="button" id="plTodas" aria-pressed="true">Todas</button>
+            <button type="button" id="plFavoritas" aria-pressed="false">Favoritas <span id="plQuantas"></span></button>
+          </div>
           <input type="search" id="plBusca" placeholder="Buscar música" aria-label="Buscar música" autocomplete="off">
           <ul class="lista-faixas pl-lista" id="plAcervo" aria-labelledby="tituloAcervo"></ul>
+          <button type="button" class="pl-juntar" id="plJuntar" hidden>Colocar favoritas na playlist</button>
         </div>
         <div class="coluna">
           <div class="pl-topo"><h3 id="tituloMinha">Sua playlist</h3><span id="plResumo"></span><button type="button" class="pl-limpar" id="plLimpar" hidden>Esvaziar</button></div>
@@ -243,7 +249,7 @@
       </div>
       <div class="rodape-links" id="rodapeLinks"></div>
       <a href="#ao-vivo">Voltar ao player <span aria-hidden="true">↑</span></a>
-      <p class="rodape-privacidade">Privacidade: contamos os acessos por cidade aproximada. Para isso, seu endereço de internet (IP) é consultado no serviço GeoJS, e nós não guardamos o IP.</p>
+      <p class="rodape-privacidade">Privacidade: contamos os acessos por cidade aproximada. Para isso, seu endereço de internet (IP) é consultado no serviço GeoJS, e nós não guardamos o IP. As curtidas são somadas por música, sem identificar quem curtiu.</p>
     </div>
   </footer>
 
@@ -262,7 +268,7 @@
   })();
   </script>
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-  <script type="module" src="assets/player.js?v=playlist-1"></script>
+  <script type="module" src="assets/player.js?v=favoritas-1"></script>
   <script type="module" src="assets/noticias.js?v=2"></script>
   <script type="module" src="assets/contador.js?v=3"></script>
 

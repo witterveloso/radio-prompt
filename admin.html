@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/admin.css?v=acessos-2">
+  <link rel="stylesheet" href="assets/admin.css?v=favoritas-1">
 </head>
 <body>
   <main class="login" id="login" hidden>
@@ -95,6 +95,17 @@
           </div>
           <p id="acessosSemCidade"></p>
           <p>Localização aproximada pela internet do ouvinte: no celular, pode aparecer a cidade da operadora.</p>
+        </section>
+
+        <section class="acessos-cidades" aria-labelledby="tituloCurtidas">
+          <h2 id="tituloCurtidas">Músicas mais curtidas</h2>
+          <div class="acessos-rolagem" tabindex="0" role="region" aria-labelledby="tituloCurtidas">
+            <table id="curtidasTabela" hidden>
+              <thead><tr><th scope="col">Música</th><th scope="col">Curtidas</th></tr></thead>
+              <tbody id="curtidasLista"></tbody>
+            </table>
+          </div>
+          <p id="curtidasAviso">Carregando</p>
         </section>
 
         <div class="metricas" aria-label="Acervo da rádio">
@@ -478,6 +489,6 @@
 
   <audio id="previa"></audio>
   </template>
-  <script type="module" src="assets/admin-login.js?v=sem-repique-1"></script>
+  <script type="module" src="assets/admin-login.js?v=favoritas-1"></script>
 </body>
 </html>
