@@ -1,6 +1,6 @@
 /* Playlist do ouvinte: escolhe músicas, muda a ordem e guarda no próprio aparelho.
    Quem toca é o player.js; aqui ficam só a lista e a tela. */
-import { escapar, formatarTempo, normalizarGenero } from "./motor.js?v=sem-repique-1";
+import { escapar, formatarTempo, normalizarGenero } from "./motor.js?v=inteiras-1";
 import { CORACAO, favoritas } from "./favoritas.js?v=1";
 
 const GUARDADA = "radioPrompt.playlist";

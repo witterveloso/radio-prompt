@@ -1,7 +1,7 @@
 import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA, vinhetaLonga,
-} from "./motor.js?v=sem-repique-1";
+} from "./motor.js?v=inteiras-1";
 import { configurarPlaylist } from "./playlist.js?v=favoritas-1";
 import { favoritas } from "./favoritas.js?v=1";
 
@@ -21,7 +21,6 @@ const el = {
 let prog, dados;
 let tocando = false;
 let chaveTela = null;      // item mostrado na tela
-let chaveAudio = null;     // item carregado no <audio>
 let dadosPendentes = null; // atualização da grade aguardando a troca de faixa
 let analisador = null, ctxAudio = null;
 let transmissaoAtiva;
@@ -121,7 +120,8 @@ function linhaLista(x) {
 
 function renderizarListas() {
   $("tituloProximas").textContent = minhaVez ? "A seguir na sua playlist" : "A seguir";
-  const ant = prog.anteriores(5);
+  const base = tocandoAoVivo() || undefined;
+  const ant = prog.anteriores(5, base);
   if (minhaVez) {
     const resto = restoDaPlaylist().slice(0, 4).map((ref) => {
       const li = linhaLista({ tipo: "musica", ref, inicio: 0 });
@@ -131,7 +131,7 @@ function renderizarListas() {
     el.proximas.replaceChildren(...resto, Object.assign(document.createElement("li"), { className: "vazio", textContent: "Quando a playlist acabar, a rádio volta ao vivo." }));
     return renderizarAnteriores(ant);
   }
-  const prox = prog.proximas(4);
+  const prox = prog.proximas(4, base);
   el.proximas.replaceChildren(...(prox.length ? prox.map(linhaLista) : [Object.assign(document.createElement("li"), { className: "vazio", textContent: "A programação aparece aqui." })]));
   renderizarAnteriores(ant);
 }
@@ -182,53 +182,81 @@ function prepararAnalisador() {
   }
 }
 
-/* Vinhetas, conteúdos e episódios têm fala: começam sempre da primeira palavra e vão até a última.
-   O pequeno atraso do carregamento é recuperado na música seguinte, que entra no ponto ao vivo. */
-const FALA_INICIO = 10; // até este ponto (s), quem sintoniza ouve a fala desde o começo
-const FALA_ESPERA = 15; // quanto a faixa seguinte espera, no máximo, a fala terminar (s)
-const temFala = (item) => item.tipo === "vinheta" || Boolean(item.ref._episodio);
-let fala = null;     // fala tocando desde o começo: { fimMs }
-let adiantada = null; // próxima fala já baixada: { arquivo, url }
+/* Quem manda na troca de faixa é o fim do áudio, não o relógio: cada faixa toca da primeira à última batida.
+   O relógio só escolhe o ponto de entrada de quem aperta o play. A pequena diferença que se acumula
+   é desfeita pulando uma música inteira, nunca cortando um pedaço. */
+const DESDE_O_COMECO = 20;  // até este ponto (s), quem aperta o play ouve a faixa desde o começo
+const ATRASO_MAXIMO = 600;  // passou disso (computador dormiu, por exemplo), volta para a faixa do relógio
+let vez = null;       // faixa ao vivo que está no áudio: { item, data, indice, bloco }
+let adiantada = null; // próxima faixa já baixada: { arquivo, url }
 
-function adiantarFala(a) {
-  if (a.restante > 25) return;
-  const prox = prog.sequencia(a.data, a.indice, 1)[0];
-  if (prox?.tipo !== "vinheta" || vinhetaLonga(prox.ref) || adiantada?.arquivo === prox.ref.arquivo) return;
-  if (adiantada?.url) URL.revokeObjectURL(adiantada.url);
-  const esta = adiantada = { arquivo: prox.ref.arquivo, url: null };
+const vezDe = (item) => ({ item, data: item.data, indice: prog.linhaDoDia(item.data).indexOf(item), bloco: prog.blocoEm(item.inicio, item.data) });
+const tocandoAoVivo = () => (tocando && !minhaVez ? vez : null);
+
+/* segundos que o relógio da rádio já passou do fim previsto de uma faixa (negativo: ainda não chegou lá) */
+function atrasoDe(item) {
+  const { data, seg } = prog.partesNoFuso(prog.agoraMs());
+  return ((Date.parse(data) - Date.parse(item.data)) / 1000) + seg - item.fim;
+}
+
+/* a que vem depois na grade, mesmo que a grade tenha sido atualizada no meio da faixa */
+function seguinteNaGrade(item) {
+  const linha = prog.linhaDoDia(item.data), i = linha.indexOf(item);
+  if (i >= 0) return prog.sequencia(item.data, i, 1)[0];
+  return linha.find((x) => x.inicio >= item.fim - 1) || prog.sequencia(item.data, linha.length - 1, 1)[0];
+}
+
+function proximaFaixa(atual) {
+  let x = seguinteNaGrade(atual);
+  for (let n = 0; x && n < 50; n++) {
+    const musica = x.tipo === "musica" && !x.ref._episodio && !x._fixo;
+    const vinhetaRepetida = x.tipo === "vinheta" && atual.tipo === "vinheta";
+    if (!(musica && atrasoDe(x) >= 0) && !vinhetaRepetida) break;
+    x = seguinteNaGrade(x);
+  }
+  return x && atrasoDe(x) < ATRASO_MAXIMO ? x : prog.noAr()?.item;
+}
+
+function adiantarProxima() {
+  if (!(audio.duration - audio.currentTime < 30)) return;
+  const ref = proximaFaixa(vez.item)?.ref;
+  if (!ref || Number(ref.duracao) > 600 || adiantada?.arquivo === ref.arquivo) return;
+  const velha = adiantada?.url;
+  if (velha && velha !== audio.src) URL.revokeObjectURL(velha);
+  const esta = adiantada = { arquivo: ref.arquivo, url: null, velha: velha === audio.src ? velha : null };
   fetch(esta.arquivo).then((r) => (r.ok ? r.blob() : null)).then((b) => {
     if (b && adiantada === esta) esta.url = URL.createObjectURL(b);
-  }).catch(() => {}); // sem isso, ela carrega na hora, como as outras
+  }).catch(() => {}); // sem isso, ela carrega na hora
 }
 
-function falaTerminando() {
-  return Boolean(fala) && !audio.ended && !audio.paused && prog.agoraMs() < fala.fimMs + FALA_ESPERA * 1000;
-}
-
-function carregarNoAudio(a) {
-  const novo = chaveAudio !== chave(a);
-  chaveAudio = chave(a);
-  const inteira = novo && temFala(a.item) && a.offset <= FALA_INICIO;
-  // a que tem hora marcada para ser cortada continua sendo cortada
-  fala = inteira ? { fimMs: a.item._cortada ? 0 : prog.agoraMs() + a.restante * 1000 } : null;
-  const { arquivo } = a.item.ref;
-  audio.src = adiantada?.arquivo === arquivo && adiantada.url ? adiantada.url : arquivo;
-  const pular = () => {
-    if (inteira) return;
-    const atual = prog.noAr();
-    if (atual && chave(atual) === chaveAudio) {
-      try { audio.currentTime = atual.offset; } catch (e) {}
-    }
-  };
-  audio.addEventListener("loadedmetadata", pular, { once: true });
+/* ponto: segundo em que a faixa começa; 0 = desde o começo */
+function carregarNoAudio(item, ponto = 0) {
+  vez = vezDe(item);
+  const { arquivo } = item.ref;
+  const pronta = adiantada?.arquivo === arquivo && adiantada.url;
+  audio.src = pronta || arquivo;
+  if (pronta && adiantada.velha) { URL.revokeObjectURL(adiantada.velha); adiantada.velha = null; }
+  vez.ponto = ponto;
+  const esta = vez, t0 = performance.now();
+  if (ponto) audio.addEventListener("loadedmetadata", () => {
+    if (vez !== esta) return;
+    try { audio.currentTime = ponto + (performance.now() - t0) / 1000; } catch (e) {}
+  }, { once: true });
   const p = audio.play();
   if (p) p.catch((e) => {
     if (e.name === "NotAllowedError") { pararUI(); aviso("Toque em Ouvir ao vivo para começar."); }
   });
 }
 
-function sintonizar() {
-  fala = null;
+function tocarSeguinte() {
+  const anterior = vez.item;
+  if (dadosPendentes) { aplicarDados(dadosPendentes); dadosPendentes = null; }
+  const item = proximaFaixa(anterior);
+  if (item) carregarNoAudio(item);
+  tick();
+}
+
+function sintonizar(desdeOComeco = false) {
   const a = prog.noAr();
   if (!a) { aviso("Não há áudio disponível na programação."); return; }
   prepararAnalisador();
@@ -237,13 +265,14 @@ function sintonizar() {
   document.body.classList.add("tocando");
   el.playTxt.textContent = "Pausar";
   el.play.setAttribute("aria-label", "Pausar");
-  carregarNoAudio(a);
-  mostrarItem(a);
+  carregarNoAudio(a.item, desdeOComeco === true || a.offset <= DESDE_O_COMECO ? 0 : a.offset);
+  chaveTela = chave(vez);
+  mostrarItem(vez);
 }
 
 function pararUI() {
   tocando = false;
-  chaveAudio = null;
+  vez = null;
   document.body.classList.remove("tocando");
   el.playTxt.textContent = "Ouvir ao vivo";
   el.play.setAttribute("aria-label", "Ouvir ao vivo");
@@ -258,7 +287,7 @@ function pausar() {
 
 audio.addEventListener("ended", () => {
   if (!tocando) return;
-  if (minhaVez) avancarPlaylist(1, true); else tick(true);
+  if (minhaVez) avancarPlaylist(1, true); else if (vez) tocarSeguinte();
 });
 audio.addEventListener("playing", () => { if (minhaVez) minhaVez.falhas = 0; });
 
@@ -283,8 +312,7 @@ function tocarPlaylist(id) {
 function tocarArquivoDaPlaylist(ref) {
   if (ctxAudio && ctxAudio.state === "suspended") ctxAudio.resume();
   tocando = true;
-  chaveAudio = null;
-  fala = null;
+  vez = null;
   document.body.classList.add("tocando");
   audio.src = ref.arquivo;
   audio.play().catch((e) => { if (e.name === "NotAllowedError") { pausar(); aviso("Toque em Continuar para ouvir."); } });
@@ -318,15 +346,15 @@ function avancarPlaylist(passo, terminou = false) {
   const alvo = i >= 0 ? i + passo : minhaVez.indice + (passo < 0 ? -1 : 0);
   if (alvo < 0) { audio.currentTime = 0; return; }
   if (alvo < ids.length) tocarPlaylist(ids[alvo]);
-  else voltarAoVivo("Sua playlist terminou. Voltamos ao vivo.");
+  else voltarAoVivo("Sua playlist terminou. Voltamos ao vivo.", true);
 }
 
-function voltarAoVivo(mensagem) {
+function voltarAoVivo(mensagem, desdeOComeco) {
   minhaVez = null;
   if (dadosPendentes) { aplicarDados(dadosPendentes); dadosPendentes = null; }
   chaveTela = null;
   estadoDaPlaylist();
-  sintonizar();
+  sintonizar(desdeOComeco);
   if (mensagem) aviso(mensagem);
 }
 
@@ -398,7 +426,7 @@ audio.addEventListener("error", () => {
     const src = audio.src, t = audio.currentTime;
     audio.removeAttribute("crossorigin");
     audio.src = src;
-    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (minhaVez || fala ? 0 : prog.noAr()?.offset || 0); } catch (e) {} }, { once: true });
+    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = t || (minhaVez ? 0 : vez?.ponto || 0); } catch (e) {} }, { once: true });
     audio.play().catch(() => {});
     return;
   }
@@ -408,7 +436,8 @@ audio.addEventListener("error", () => {
     else avancarPlaylist(1);
     return;
   }
-  setTimeout(() => tocando && tick(true), 3000); // tenta de novo no próximo tique
+  const falhou = vez;
+  setTimeout(() => { if (vez && vez === falhou) sintonizar(); }, 4000); // tenta de novo, no ponto ao vivo
 });
 
 /* ---------- relógio principal ---------- */
@@ -438,40 +467,37 @@ function atualizarTransmissao(ativa) {
   renderizarGrade(null);
 }
 
-function tick(forcar = false) {
+function tick() {
   const agora = prog.agoraMs();
-  const a = prog.noAr(agora);
   const { seg } = prog.partesNoFuso(agora);
   el.relogio.textContent = `${segParaHora(seg)} · horário de Brasília`;
   el.agora.style.left = `${(seg / DIA) * 100}%`;
   if (minhaVez) { mostrarProgressoDaPlaylist(); return; }
-  if (tocando && a && chave(a) !== chaveAudio && falaTerminando()) return; // deixa a frase acabar
-  atualizarTransmissao(Boolean(a));
-  if (!a) return;
+  const noRelogio = prog.noAr(agora);
+  atualizarTransmissao(Boolean(noRelogio));
+  if (!noRelogio) return;
 
+  if (tocando && vez) {
+    if (audio.ended && !audio.error) return tocarSeguinte(); // caso o aviso de fim tenha se perdido
+    // o sistema pausou (ligação, por exemplo) e a faixa já passou: volta no ponto ao vivo
+    if (audio.paused && !audio.error && atrasoDe(vez.item) > 5) return sintonizar();
+    adiantarProxima();
+  }
+
+  // tocando, a tela mostra o que está no áudio; parado, o que está na grade
+  const a = tocandoAoVivo() || noRelogio;
   const k = chave(a);
   if (k !== chaveTela) {
-    if (dadosPendentes) { aplicarDados(dadosPendentes); dadosPendentes = null; return tick(true); }
+    if (dadosPendentes && !tocando) { aplicarDados(dadosPendentes); dadosPendentes = null; return tick(); }
     chaveTela = k;
     mostrarItem(a);
   }
-
-  const dur = a.item.fim - a.item.inicio;
-  el.fill.style.width = `${Math.min(100, (a.offset / dur) * 100)}%`;
-  el.decorrido.textContent = formatarTempo(a.offset);
+  const noAudio = a === vez && Number.isFinite(audio.duration);
+  const dur = noAudio ? audio.duration : a.item.fim - a.item.inicio;
+  const t = a === vez ? audio.currentTime : a.offset;
+  el.fill.style.width = `${Math.min(100, (t / dur) * 100)}%`;
+  el.decorrido.textContent = formatarTempo(t);
   el.total.textContent = formatarTempo(dur);
-
-  if (tocando) {
-    adiantarFala(a);
-    if (k !== chaveAudio || forcar && audio.ended && a.restante > 3) {
-      carregarNoAudio(a);
-    } else if (!fala && !audio.paused && audio.readyState >= 2) {
-      const desvio = audio.currentTime - a.offset;
-      if (Math.abs(desvio) > 4 && a.restante > 3) {
-        try { audio.currentTime = a.offset; } catch (e) {}
-      }
-    }
-  }
 }
 
 /* ---------- visualizador ---------- */
@@ -534,7 +560,6 @@ function aplicarDados(d) {
   prog.atualizar(d);
   rodape(prog.config);
   chaveTela = null;
-  if (tocando) chaveAudio = null;
   playlist?.atualizar();
 }
 

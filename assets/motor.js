@@ -477,14 +477,12 @@ export class Programacao {
     return out;
   }
 
-  proximas(n = 4) {
-    const a = this.noAr();
+  proximas(n = 4, a = this.noAr()) {
     if (!a) return [];
     return this.sequencia(a.data, a.indice, n * 3, 1).filter((x) => x.tipo === "musica" && x.inicio < DIA).slice(0, n);
   }
 
-  anteriores(n = 6) {
-    const a = this.noAr();
+  anteriores(n = 6, a = this.noAr()) {
     if (!a) return [];
     return this.sequencia(a.data, a.indice, n * 3, -1).filter((x) => x.tipo === "musica").slice(0, n);
   }

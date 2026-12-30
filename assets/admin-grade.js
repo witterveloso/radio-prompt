@@ -8,7 +8,7 @@ import {
   Programacao, combinarDuracoes, diaDaSemana, proximaData, escapar, formatarTempo,
   normalizarGenero, paletaDe, segParaHms, segParaHora, DIA,
   vinhetaLonga,
-} from "./motor.js?v=sem-repique-1";
+} from "./motor.js?v=inteiras-1";
 
 const SEMANA = ["seg", "ter", "qua", "qui", "sex", "sab", "dom"];
 const NOMES = { seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" };
