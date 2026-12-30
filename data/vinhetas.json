@@ -1,7 +1,7 @@
 [
   {
     "id": "conteudo-02-compartilhar-informacoes-com-ia",
-    "nome": "CONTEÚDO 02 - COMPARTILHAR INFORMAÇÕES COM IA",
+    "nome": "CUIDADO COM OS SEUS DADOS",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-02-compartilhar-informacoes-com-ia.mp3",
     "duracao": 43.49,
@@ -9,7 +9,7 @@
   },
   {
     "id": "conteudo-01-videos-da-internet",
-    "nome": "CONTEÚDO 01 - VÍDEOS DA INTERNET",
+    "nome": "NEM TUDO É O QUE PARECE",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-01-videos-da-internet.mp3",
     "duracao": 44.62,
@@ -17,7 +17,7 @@
   },
   {
     "id": "conteudo-07-ia-nasa",
-    "nome": "CONTEÚDO 07 - IA NASA",
+    "nome": "IA NA NASA",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-07-ia-nasa.mp3",
     "duracao": 484.28,
@@ -25,7 +25,7 @@
   },
   {
     "id": "conteudo-04-algoritimo",
-    "nome": "CONTEÚDO 04 - ALGORÍTIMO",
+    "nome": "ALÔ, ALGORÍTIMO",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-04-algoritimo.mp3",
     "duracao": 45.79,
@@ -33,7 +33,7 @@
   },
   {
     "id": "conteudo-03-estudar-com-ia",
-    "nome": "CONTEÚDO 03 - ESTUDAR COM IA",
+    "nome": "JÁ USOU IA PARA ESTUDAR?",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-03-estudar-com-ia.mp3",
     "duracao": 335.12,
@@ -41,7 +41,7 @@
   },
   {
     "id": "conteudo-05-erro-ia",
-    "nome": "CONTEÚDO 05 - ERRO IA",
+    "nome": "IA TAMBÉM ERRA",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-05-erro-ia.mp3",
     "duracao": 45.45,
@@ -49,7 +49,7 @@
   },
   {
     "id": "conteudo-06-golpe-ia",
-    "nome": "CONTEÚDO 06 - GOLPE IA",
+    "nome": "O GOLPE TA AÍ",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-06-golpe-ia.mp3",
     "duracao": 37.38,
@@ -57,7 +57,7 @@
   },
   {
     "id": "institucional-01",
-    "nome": "INSTITUCIONAL 01",
+    "nome": "INFORMATIVO RÁDIIO PROMPT",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/institucional-01.mp3",
     "duracao": 36.6,
@@ -65,15 +65,23 @@
   },
   {
     "id": "vinheta-01-voce-esta-ouvindo-a-radio-prompt",
-    "nome": "VINHETA 01 - VOCÊ ESTÁ OUVINDO A RÁDIO PROMPT",
+    "nome": "VOCÊ ESTÁ OUVINDO A RÁDIO PROMPT",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-01-voce-esta-ouvindo-a-radio-prompt.mp3",
     "duracao": 6.19,
     "ativa": true
   },
   {
+    "id": "vinheta-02-aqui-a-inteligencia-e-articifial",
+    "nome": "AQUI A INTELIGÊNCIA É ARTICIFIAL",
+    "tipo": "identificacao",
+    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-02-aqui-a-inteligencia-e-articifial.mp3",
+    "duracao": 468.32,
+    "ativa": true
+  },
+  {
     "id": "vinheta-03-fala-humanidade",
-    "nome": "VINHETA 03 - FALA HUMANIDADE",
+    "nome": "FALA HUMANIDADE",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-03-fala-humanidade.mp3",
     "duracao": 13.69,
@@ -81,7 +89,7 @@
   },
   {
     "id": "vinheta-04-artificial-na-inteligencia",
-    "nome": "VINHETA 04 - ARTIFICIAL NA INTELIGÊNCIA",
+    "nome": "ARTIFICIAL NA INTELIGÊNCIA",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-04-artificial-na-inteligencia.mp3",
     "duracao": 14.16,
@@ -89,7 +97,7 @@
   },
   {
     "id": "vinheta-5-tecnologia-encontra-musica",
-    "nome": "VINHETA 5 - TECNOLOGIA ENCONTRA MUSICA",
+    "nome": "TECNOLOGIA ENCONTRA MUSICA",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-5-tecnologia-encontra-musica.mp3",
     "duracao": 12.25,
@@ -97,7 +105,7 @@
   },
   {
     "id": "vinheta-06-de-qualquer-lugar-do-planeta",
-    "nome": "VINHETA 06 - DE QUALQUER LUGAR DO PLANETA",
+    "nome": "DE QUALQUER LUGAR DO PLANETA",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-06-de-qualquer-lugar-do-planeta.mp3",
     "duracao": 16.54,
