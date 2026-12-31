@@ -16,27 +16,11 @@
     "ativa": true
   },
   {
-    "id": "conteudo-07-ia-nasa",
-    "nome": "IA NA NASA",
-    "tipo": "identificacao",
-    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-07-ia-nasa.mp3",
-    "duracao": 484.28,
-    "ativa": true
-  },
-  {
     "id": "conteudo-04-algoritimo",
     "nome": "ALÔ, ALGORÍTIMO",
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-04-algoritimo.mp3",
     "duracao": 45.79,
-    "ativa": true
-  },
-  {
-    "id": "conteudo-03-estudar-com-ia",
-    "nome": "JÁ USOU IA PARA ESTUDAR?",
-    "tipo": "identificacao",
-    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/conteudo-03-estudar-com-ia.mp3",
-    "duracao": 335.12,
     "ativa": true
   },
   {
@@ -69,14 +53,6 @@
     "tipo": "identificacao",
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-01-voce-esta-ouvindo-a-radio-prompt.mp3",
     "duracao": 6.19,
-    "ativa": true
-  },
-  {
-    "id": "vinheta-02-aqui-a-inteligencia-e-articifial",
-    "nome": "AQUI A INTELIGÊNCIA É ARTICIFIAL",
-    "tipo": "identificacao",
-    "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/vinhetas/vinheta-02-aqui-a-inteligencia-e-articifial.mp3",
-    "duracao": 468.32,
     "ativa": true
   },
   {
