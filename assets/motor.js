@@ -279,8 +279,6 @@ export class Programacao {
     const ids = this.vinhetas.filter((v) => v.tipo !== "abertura" && v.tipo !== "avulsa" && !vinhetaLonga(v));
     const aberturas = this.vinhetas.filter((v) => v.tipo === "abertura" && !vinhetaLonga(v));
     const N = Number(this.config.vinhetaACadaMusicas) || 0;
-    const sacos = new Map();
-    const rodadas = new Map();
     const epIndices = new Map();
     let t = 0, blocoAtual = null, cont = 0, ultima = null, idxVinheta = 0, iFixo = 0, iRoteiro = 0;
     let fila = [], roteiroAtual = null;
@@ -298,14 +296,54 @@ export class Programacao {
     const cabe = (ref) => t + Math.max(1, Number(ref.duracao)) <= limiteExato() + TOLERANCIA_CORTE;
     const cabeInteira = (ref) => t + Math.max(1, Number(ref.duracao)) <= limiteExato() + 0.5;
 
+    /* descanso: uma música só volta depois que 3/4 das outras tocaram, venha de que bloco vier */
+    const DESCANSO = Math.floor((this.musicas.length - 1) * 0.75);
+    /* virada do dia: cada dia é sorteado sozinho, então um terço das músicas fica reservado para fechar a noite
+       e outro para abrir a manhã seguinte. Assim nada repete perto da meia-noite. */
+    const virada = (dia) => {
+      const lista = embaralhar(this.musicas, aleatorio(`${dia}|virada`)), n = Math.floor(lista.length / 3);
+      return { abre: new Set(lista.slice(0, n).map((m) => m.id)), fecha: new Set(lista.slice(lista.length - n).map((m) => m.id)) };
+    };
+    const comeco = virada(data), fimDoDia = virada(proximaData(data));
+    const JANELA = Math.min(2100, this.musicas.reduce((x, m) => x + Number(m.duracao), 0) * 0.3);
+    const permitida = (id) => {
+      if (t < JANELA) return comeco.abre.has(id);
+      if (t < JANELA * 2) return !comeco.fecha.has(id);
+      if (t > DIA - JANELA) return fimDoDia.fecha.has(id);
+      if (t > DIA - JANELA * 2) return !fimDoDia.abre.has(id) && !fimDoDia.fecha.has(id);
+      if (t > DIA - JANELA * 3) return !fimDoDia.fecha.has(id);
+      return true;
+    };
+
+    const descansadas = (descanso, bloco) => {
+      const tocouHa = new Map(); // id: quantas músicas atrás
+      for (let k = linha.length - 1, n = 1; k >= 0 && tocouHa.size < this.musicas.length && n < 400; k--) {
+        const x = linha[k];
+        if (x.tipo !== "musica" || x.ref._episodio) continue;
+        if (!tocouHa.has(x.ref.id)) tocouHa.set(x.ref.id, n);
+        n++;
+      }
+      const ha = (m) => tocouHa.get(m.id) ?? Infinity;
+      let base = this.musicas.filter((m) => permitida(m.id));
+      if (!base.length) base = this.musicas;
+      let pool = base.filter((m) => ha(m) > descanso);
+      /* poucas músicas: fica com as que tocaram há mais tempo */
+      if (!pool.length) pool = base.slice().sort((x, y) => (ha(y) > ha(x)) - (ha(y) < ha(x))).slice(0, Math.max(1, Math.floor(base.length / 8)));
+      if (!bloco) return pool;
+      const doBloco = new Set(this.poolDoBloco(bloco).map((m) => m.id)), preferidas = pool.filter((m) => doBloco.has(m.id));
+      return preferidas.length ? preferidas : pool;
+    };
+
     /* até 15 min antes de um horário fixo exato, escolhe músicas cuja soma termine na hora marcada */
     let plano = [];
-    const planejar = (bloco, folga) => {
-      const recentes = new Set(linha.slice(-12).map((x) => x.ref.id));
-      let pool = this.poolDoBloco(bloco).filter((m) => !recentes.has(m.id));
-      if (pool.length < 4) pool = this.poolDoBloco(bloco).filter((m) => !ultima || m.id !== ultima.id);
-      pool = embaralhar(pool, aleatorio(`${data}|plano|${Math.round(t)}`));
-      return combinarDuracoes(pool, folga, limiteExato() === DIA ? 0 : 1.5, TOLERANCIA_CORTE);
+    const planejar = (folga) => {
+      const minimo = limiteExato() === DIA ? 0 : 1.5;
+      for (const parte of [1, 0.8, 0.6, 0.4]) { // só encurta o descanso se não houver combinação que feche a hora
+        const pool = embaralhar(descansadas(Math.floor(DESCANSO * parte)), aleatorio(`${data}|plano|${Math.round(t)}`));
+        const lista = combinarDuracoes(pool, folga, minimo, TOLERANCIA_CORTE);
+        if (lista.length) return lista;
+      }
+      return [];
     };
 
     /* nunca duas vinhetas seguidas: a segunda é pulada, venha de onde vier */
@@ -345,28 +383,16 @@ export class Programacao {
       tocarFixos(bloco);
     };
 
-    const tirarDoSaco = (bloco) => {
-      const pool = this.poolDoBloco(bloco);
+    /* sorteia a próxima música entre as que estão descansadas; as do gênero do bloco têm preferência */
+    const sortearMusica = (bloco) => {
+      const pool = descansadas(DESCANSO, bloco);
       if (!pool.length) return null;
-      let saco = sacos.get(bloco.id);
-      if (!saco || !saco.length) {
-        const r = (rodadas.get(bloco.id) || 0) + 1;
-        rodadas.set(bloco.id, r);
-        saco = embaralhar(pool, aleatorio(`${data}|${bloco.id}|${r}`));
-        if (saco.length > 1 && ultima && saco[saco.length - 1].id === ultima.id) {
-          [saco[0], saco[saco.length - 1]] = [saco[saco.length - 1], saco[0]];
-        }
-        sacos.set(bloco.id, saco);
-      }
-      if (cabe(saco[saco.length - 1])) return saco.pop();
-      /* a próxima não cabe antes do horário fixo: procura uma que caiba */
-      for (let k = saco.length - 2; k >= 0; k--) {
-        if (cabe(saco[k])) return saco.splice(k, 1)[0];
-      }
-      const folga = limiteExato() - t;
-      const candidatas = pool.filter((m) => Number(m.duracao) <= folga + TOLERANCIA_CORTE && (!ultima || m.id !== ultima.id || pool.length === 1));
-      if (candidatas.length) return candidatas[Math.floor(aleatorio(`${data}|${bloco.id}|${Math.round(t)}`)() * candidatas.length)];
-      return saco.pop(); // nenhuma cabe: toca e é cortada na hora marcada
+      const rnd = aleatorio(`${data}|sorteio|${linha.length}|${Math.round(t)}`);
+      const cabem = pool.filter(cabe);
+      if (cabem.length) return cabem[Math.floor(rnd() * cabem.length)];
+      /* nenhuma descansada cabe antes do horário marcado: aceita uma que tocou há mais tempo e cabe */
+      const outras = descansadas(Math.floor(DESCANSO / 2)).filter(cabe);
+      return outras.length ? outras[Math.floor(rnd() * outras.length)] : pool[Math.floor(rnd() * pool.length)];
     };
 
     let guarda = 0;
@@ -425,9 +451,9 @@ export class Programacao {
       /* bloco musical */
       if (!plano.length) {
         const alvoPlano = limiteExato();
-        if (alvoPlano - t <= 900 && alvoPlano - t > 30) plano = planejar(bloco, alvoPlano - t);
+        if (alvoPlano - t <= 900 && alvoPlano - t > 30) plano = planejar(alvoPlano - t);
       }
-      const musica = plano.length ? plano.shift() : tirarDoSaco(bloco);
+      const musica = plano.length ? plano.shift() : sortearMusica(bloco);
       if (!musica) {
         const proximo = Math.min(iFixo < fixos.length ? fixos[iFixo].seg : Infinity, inicioRoteiro());
         if (proximo < DIA) { t = Math.max(t, proximo); continue; }

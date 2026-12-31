@@ -1,8 +1,8 @@
 import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA, vinhetaLonga,
-} from "./motor.js?v=inteiras-1";
-import { configurarPlaylist } from "./playlist.js?v=favoritas-1";
+} from "./motor.js?v=sorteio-1";
+import { configurarPlaylist } from "./playlist.js?v=sorteio-1";
 import { favoritas } from "./favoritas.js?v=1";
 
 const $ = (id) => document.getElementById(id);

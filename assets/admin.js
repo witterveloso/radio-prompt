@@ -2,9 +2,9 @@ import {
   carregarDados, Programacao, desenharCapa, formatarTempo, segParaHora, horaParaSeg,
   escapar, normalizarGenero, DIA,
   vinhetaLonga,
-} from "./motor.js?v=inteiras-1";
-import { configurarGradeSemanal } from "./admin-grade.js?v=sem-repique-1";
-import { animarVisor, configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=sem-repique-1";
+} from "./motor.js?v=sorteio-1";
+import { configurarGradeSemanal } from "./admin-grade.js?v=sorteio-1";
+import { animarVisor, configurarIdentidade, renderizarCapas, renderizarMarca } from "./admin-identidade.js?v=sorteio-1";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

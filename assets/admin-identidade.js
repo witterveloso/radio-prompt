@@ -1,4 +1,4 @@
-import { desenharCapa } from "./motor.js?v=inteiras-1";
+import { desenharCapa } from "./motor.js?v=sorteio-1";
 
 function criarElemento(tag, classe, texto) {
   const elemento = document.createElement(tag);
