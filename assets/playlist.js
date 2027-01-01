@@ -1,7 +1,8 @@
 /* Playlist do ouvinte: escolhe músicas, muda a ordem e guarda no próprio aparelho.
    Quem toca é o player.js; aqui ficam só a lista e a tela. */
 import { escapar, formatarTempo, normalizarGenero } from "./motor.js?v=sorteio-1";
-import { CORACAO, favoritas } from "./favoritas.js?v=1";
+import { CORACAO, favoritas } from "./favoritas.js?v=2";
+import { aoMudarEmOutraAba, guardarLista, lerLista } from "./guardado.js?v=1";
 
 const GUARDADA = "radioPrompt.playlist";
 const ICONE = {
@@ -18,9 +19,7 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
   const $ = (id) => document.getElementById(id);
   const acervo = $("plAcervo"), minha = $("plMinha"), busca = $("plBusca"), anuncio = $("plAnuncio");
   const capas = new Map();
-  let ids = [], apagada = null, atual = null, tocando = false, soFavoritas = false;
-
-  try { const g = JSON.parse(localStorage.getItem(GUARDADA)); if (Array.isArray(g)) ids = [...new Set(g.map(String))]; } catch { /* sem armazenamento */ }
+  let ids = lerLista(GUARDADA), apagada = null, atual = null, tocando = false, soFavoritas = false;
 
   const porId = () => new Map(musicas().map((m) => [m.id, m]));
   // músicas tiradas do ar pelo Estúdio somem da lista, mas voltam se forem reativadas
@@ -34,11 +33,14 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
 
   function alterar(novos, texto) {
     ids = novos;
-    try { localStorage.setItem(GUARDADA, JSON.stringify(ids)); } catch { /* vale só nesta visita */ }
+    guardarLista(GUARDADA, ids);
     if (texto) anuncio.textContent = texto;
     desenhar();
     mudou();
   }
+
+  // nova ordem do que está na tela; as que estão fora do ar continuam guardadas, no fim
+  const comForaDoAr = (ordem) => [...ordem, ...ids.filter((id) => !ordem.includes(id))];
 
   function desenharAcervo() {
     const termo = normalizarGenero(busca.value);
@@ -102,7 +104,7 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
     const lista = validos(), i = lista.indexOf(id), j = i + passo;
     if (i < 0 || j < 0 || j >= lista.length) return;
     [lista[i], lista[j]] = [lista[j], lista[i]];
-    alterar(lista, `${porId().get(id).titulo} agora é a número ${j + 1}.`);
+    alterar(comForaDoAr(lista), `${porId().get(id).titulo} agora é a número ${j + 1}.`);
   }
 
   acervo.addEventListener("click", (e) => {
@@ -169,7 +171,7 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
       window.removeEventListener("pointercancel", soltar);
       li.classList.remove("arrastando");
       const novos = [...minha.children].map((x) => x.dataset.id);
-      if (novos.join("|") !== validos().join("|")) alterar(novos, "Ordem da playlist atualizada.");
+      if (novos.join("|") !== validos().join("|")) alterar(comForaDoAr(novos), "Ordem da playlist atualizada.");
     };
     window.addEventListener("pointermove", andar);
     window.addEventListener("pointerup", soltar);
@@ -181,6 +183,8 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
     if (validos().length) { apagada = ids; alterar([], "Playlist esvaziada."); }
     else if (apagada) { const volta = apagada; apagada = null; alterar(volta, "Playlist recuperada."); }
   });
+
+  aoMudarEmOutraAba(GUARDADA, (novos) => { ids = novos; apagada = null; desenhar(); mudou(); });
 
   desenhar();
   return {
