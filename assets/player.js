@@ -618,6 +618,18 @@ async function iniciar() {
   el.play.addEventListener("click", alternar);
   $("volume").addEventListener("input", (e) => { audio.volume = Number(e.target.value); });
   audio.volume = Number($("volume").value);
+  // iPhone e iPad não deixam o site mudar o volume (só os botões do aparelho), mas deixam silenciar
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    const som = $("botaoSom");
+    document.querySelector(".volume").hidden = true;
+    som.hidden = false;
+    som.setAttribute("aria-pressed", "false");
+    som.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      som.setAttribute("aria-pressed", audio.muted);
+      som.querySelector("span").textContent = audio.muted ? "Sem som" : "Silenciar";
+    });
+  }
   $("botaoCompartilhar").addEventListener("click", async () => {
     const url = location.href.split("#")[0];
     const texto = `Estou ouvindo ${prog.config.nome || "a Rádio Prompt"}: música 100% criada por IA, ao vivo.`;
