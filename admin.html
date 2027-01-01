@@ -232,6 +232,7 @@
               <option value="identificacao">Enviar como identificação</option>
               <option value="abertura">Enviar como abertura de bloco</option>
               <option value="avulsa">Enviar como avulsa</option>
+              <option value="informativo">Enviar como informativo</option>
             </select>
             <button type="button" class="btn fantasma" id="enviarVinhetas">Enviar várias de uma vez</button><input type="file" id="multiplasVinhetas" accept="audio/*" multiple hidden>
             <button class="btn primario" id="novaVinheta">Nova vinheta</button>
@@ -363,7 +364,8 @@
       <section class="painel" id="aba-config" role="tabpanel" aria-labelledby="tab-config" tabindex="0" hidden>
         <div class="cabecalho"><div><h1>Configurações da rádio</h1></div></div>
         <form class="formulario" id="formConfig">
-          <label>Vinheta de identificação a cada quantas músicas<input name="vinhetaACadaMusicas" type="number" min="0" max="20"></label>
+          <label>Vinheta na rádio ao vivo, a cada quantas músicas<input name="vinhetaACadaMusicas" type="number" min="0" max="20"></label>
+          <label>Vinheta na playlist do ouvinte, a cada quantas músicas<input name="vinhetaNaPlaylist" type="number" min="0" max="50" value="8"></label>
           <label class="check"><input name="aberturaDeBloco" type="checkbox"> Tocar vinheta de abertura quando muda o bloco</label>
           <label>Fuso horário da grade<input name="fusoHorario" placeholder="America/Sao_Paulo"></label>
           <label>Instagram (sem @)<input name="instagram"></label>
@@ -489,6 +491,6 @@
 
   <audio id="previa"></audio>
   </template>
-  <script type="module" src="assets/admin-login.js?v=sorteio-1"></script>
+  <script type="module" src="assets/admin-login.js?v=vinheta8-1"></script>
 </body>
 </html>

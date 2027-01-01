@@ -915,7 +915,7 @@ $("#generoSelecionadas").addEventListener("submit", (e) => {
 });
 
 /* ---------- vinhetas ---------- */
-const TIPOS_VINHETA = { identificacao: "identificação", abertura: "abertura de bloco", avulsa: "avulsa" };
+const TIPOS_VINHETA = { identificacao: "identificação", abertura: "abertura de bloco", avulsa: "avulsa", informativo: "informativo" };
 async function adicionarVinhetas(files) {
   const { length: n } = await carregarAudios(files, "vinheta", { tipoVinheta: $("#tipoVinhetasLote").value });
   if (n) toast(`${n} ${n === 1 ? "vinheta adicionada" : "vinhetas adicionadas"}. Publique para colocar no ar.`, 4000);
@@ -952,6 +952,7 @@ function camposVinheta(v = {}) {
       <option value="identificacao">Identificação (toca a cada N músicas)</option>
       <option value="abertura" ${v.tipo === "abertura" ? "selected" : ""}>Abertura de bloco (toca quando muda o programa)</option>
       <option value="avulsa" ${v.tipo === "avulsa" ? "selected" : ""}>Avulsa (só toca onde você colocar, na grade ou em horário fixo)</option>
+      <option value="informativo" ${v.tipo === "informativo" ? "selected" : ""}>Informativo (toca na rádio ao vivo, nunca na playlist do ouvinte)</option>
     </select></label>
     <label class="check"><input type="checkbox" name="ativa" ${v.ativa !== false ? "checked" : ""}> No ar</label>`;
 }
@@ -1465,7 +1466,7 @@ function renderizarConfig() {
   for (const el of $$("#formConfig [name], #formIdentidade [name]")) {
     if (!el.name) continue;
     if (el.type === "checkbox") el.checked = estado.config[el.name] !== false;
-    else el.value = estado.config[el.name] ?? "";
+    else el.value = estado.config[el.name] ?? el.defaultValue;
   }
 }
 function alterarConfig(e) {

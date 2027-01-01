@@ -328,12 +328,13 @@ function tocarArquivoDaPlaylist(ref) {
   mostrarDaPlaylist();
 }
 
-/* mesma regra da rádio: uma vinheta a cada N músicas, nunca duas seguidas e sem arquivo longo.
+/* na playlist entra uma vinheta a cada 8 músicas (ajustável no Estúdio), nunca duas seguidas e sem arquivo longo.
+   Conteúdo informativo fica só na rádio ao vivo.
    Ela só entra entre duas músicas; no fim da playlist, a rádio volta direto ao vivo. */
 function vinhetaDaVez() {
-  const n = Number(prog.config.vinhetaACadaMusicas) || 0;
+  const n = Number(prog.config.vinhetaNaPlaylist ?? 8) || 0;
   if (!n || ouvidas < n) return null;
-  const lista = prog.vinhetas.filter((v) => v.tipo !== "abertura" && v.tipo !== "avulsa" && !vinhetaLonga(v));
+  const lista = prog.vinhetas.filter((v) => !["abertura", "avulsa", "informativo"].includes(v.tipo) && !vinhetaLonga(v));
   return lista.length ? lista[vezDaVinheta++ % lista.length] : null;
 }
 

@@ -43,7 +43,7 @@ async function abrirEstudio() {
     location.reload();
   });
   import("./acessos.js?v=3").then((m) => m.iniciarAcessos(CHAVE_PUBLICA, lerSessao)).catch((e) => console.warn("Acessos indisponíveis", e));
-  await import("./admin.js?v=sorteio-1");
+  await import("./admin.js?v=vinheta8-1");
 }
 
 function mostrarLogin(mensagem = "") {
