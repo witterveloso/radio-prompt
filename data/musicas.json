@@ -117,7 +117,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/two-sides-of-the-city.mp3",
     "duracao": 164.48,
     "ativa": true,
-    "adicionadaEm": "2026-12-11"
+    "adicionadaEm": "2026-12-11",
+    "capa": "audio/capas/two-sides-of-the-city.jpg"
   },
   {
     "id": "clear-the-floor",
@@ -201,7 +202,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/aproxime-se.mp3",
     "duracao": 202.12,
     "ativa": true,
-    "adicionadaEm": "2026-12-11"
+    "adicionadaEm": "2026-12-11",
+    "capa": "audio/capas/aproxime-se.jpg"
   },
   {
     "id": "groove-da-meia-noite",
@@ -273,7 +275,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/blues-got-bass.mp3",
     "duracao": 224.4,
     "ativa": true,
-    "adicionadaEm": "2026-12-28"
+    "adicionadaEm": "2026-12-28",
+    "capa": "audio/capas/blues-got-bass.jpg"
   },
   {
     "id": "a-vida-nao-espera-1",
@@ -285,7 +288,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/a-vida-nao-espera-1.mp3",
     "duracao": 198.4,
     "ativa": true,
-    "adicionadaEm": "2026-12-28"
+    "adicionadaEm": "2026-12-28",
+    "capa": "audio/capas/a-vida-nao-espera-1.jpg"
   },
   {
     "id": "jazz-got-me-moving",
@@ -309,7 +313,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/last-call-for-the-blues.mp3",
     "duracao": 233.68,
     "ativa": true,
-    "adicionadaEm": "2026-12-28"
+    "adicionadaEm": "2026-12-28",
+    "capa": "audio/capas/last-call-for-the-blues.jpg"
   },
   {
     "id": "jazz-in-the-machine",
@@ -357,7 +362,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/noite-de-neon-1.mp3",
     "duracao": 177.2,
     "ativa": true,
-    "adicionadaEm": "2026-12-28"
+    "adicionadaEm": "2026-12-28",
+    "capa": "audio/capas/noite-de-neon-1.jpg"
   },
   {
     "id": "na-contramao-do-mundo",
@@ -369,7 +375,8 @@
     "arquivo": "https://pub-97499188992a40308183fe9c49089725.r2.dev/audio/musicas/na-contramao-do-mundo.mp3",
     "duracao": 196.4,
     "ativa": true,
-    "adicionadaEm": "2026-12-28"
+    "adicionadaEm": "2026-12-28",
+    "capa": "audio/capas/na-contramao-do-mundo.jpg"
   },
   {
     "id": "scratch-hook",

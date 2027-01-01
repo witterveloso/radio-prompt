@@ -101,6 +101,15 @@ function mostrarCurtir(ref) {
   b.title = curtida ? "Tirar das favoritas" : "Curtir esta música";
 }
 
+/* capa cadastrada quando existir; sem ela (ou se o arquivo falhar), a capa gerada */
+function capaDaLista(ref) {
+  if (!ref.capa) return miniCapa(ref);
+  const img = Object.assign(new Image(), { alt: "", width: 88, height: 88, loading: "lazy" });
+  img.onerror = () => img.replaceWith(miniCapa(ref));
+  img.src = ref.capa;
+  return img;
+}
+
 function miniCapa(ref) {
   const c = document.createElement("canvas");
   c.width = c.height = 88;
@@ -114,7 +123,7 @@ function linhaLista(x) {
   li.innerHTML = `<span class="hora">${segParaHora(x.inicio)}</span><span class="c"></span>
     <span class="t">${escapar(titulo)}<small>${escapar(artista)}</small></span>
     <span class="g">${escapar(x.ref._episodio ? tipo : x.ref.genero || "")}</span>`;
-  li.querySelector(".c").replaceWith(miniCapa(x.ref));
+  li.querySelector(".c").replaceWith(capaDaLista(x.ref));
   return li;
 }
 
