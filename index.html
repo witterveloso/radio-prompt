@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/site.css?v=som-1">
+  <link rel="stylesheet" href="assets/site.css?v=destaque-1">
 </head>
 <body>
   <a class="pular" href="#ao-vivo">Ir para o player</a>
@@ -132,6 +132,25 @@
       <div class="terminal-abas" id="terminalAbas" role="tablist" aria-label="Painel de informações" hidden>
         <button type="button" role="tab" id="abaPrompt" aria-selected="true" aria-controls="promptTexto">Prompt no ar</button>
         <button type="button" role="tab" id="abaGiro" aria-selected="false" aria-controls="giro">Giro Prompt</button>
+      </div>
+    </section>
+
+    <section class="destaque" id="artista-em-destaque" aria-labelledby="destaqueNome" hidden>
+      <div class="destaque-foto"><img id="destaqueFoto" alt="" width="960" height="960" decoding="async"></div>
+      <div class="destaque-conteudo">
+        <p class="destaque-topo"><strong>Artista em destaque</strong><span id="destaquePeriodo"></span></p>
+        <h2 id="destaqueNome"></h2>
+        <p class="destaque-estilo" id="destaqueEstilo"></p>
+        <p class="destaque-texto" id="destaqueTexto"></p>
+        <div class="destaque-musica" id="destaqueMusica">
+          <img id="destaqueCapa" alt="" width="64" height="64">
+          <p><strong id="destaqueTitulo"></strong><span id="destaqueHorarios"></span></p>
+        </div>
+        <div class="destaque-acoes" id="destaqueAcoes">
+          <button type="button" class="botao-play" id="destaqueOuvir">Ouvir a música</button>
+          <button type="button" class="destaque-juntar" id="destaqueJuntar">Pôr na playlist</button>
+        </div>
+        <p class="destaque-nota">Artista fictício, criado com inteligência artificial.</p>
       </div>
     </section>
 
@@ -269,7 +288,7 @@
   })();
   </script>
   <audio id="audio" preload="none" crossorigin="anonymous"></audio>
-  <script type="module" src="assets/player.js?v=som-1"></script>
+  <script type="module" src="assets/player.js?v=destaque-1"></script>
   <script type="module" src="assets/noticias.js?v=2"></script>
   <script type="module" src="assets/contador.js?v=3"></script>
 

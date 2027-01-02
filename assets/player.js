@@ -2,7 +2,8 @@ import {
   carregarDados, Programacao, desenharCapa, paletaDe, formatarTempo, segParaHora,
   escapar, DIA, vinhetaLonga,
 } from "./motor.js?v=sorteio-1";
-import { configurarPlaylist } from "./playlist.js?v=guardado-1";
+import { configurarPlaylist } from "./playlist.js?v=destaque-1";
+import { configurarDestaque } from "./destaque.js?v=1";
 import { favoritas } from "./favoritas.js?v=2";
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +26,8 @@ let dadosPendentes = null; // atualização da grade aguardando a troca de faixa
 let analisador = null, ctxAudio = null;
 let transmissaoAtiva;
 let playlist = null;       // tela e lista do ouvinte (playlist.js)
-let minhaVez = null;       // tocando a playlist: { id, indice, falhas, vinheta }
+let destaque = null;       // card do artista em destaque (destaque.js)
+let minhaVez = null;       // tocando a playlist: { id, indice, falhas, vinheta } ou uma música só: { id, avulsa }
 let ouvidas = 0;           // músicas da playlist desde a última vinheta
 let vezDaVinheta = Math.floor(Math.random() * 1000); // cada visita começa por uma vinheta diferente
 
@@ -128,7 +130,7 @@ function linhaLista(x) {
 }
 
 function renderizarListas() {
-  $("tituloProximas").textContent = minhaVez ? "A seguir na sua playlist" : "A seguir";
+  $("tituloProximas").textContent = minhaVez && !minhaVez.avulsa ? "A seguir na sua playlist" : "A seguir";
   const base = tocandoAoVivo() || undefined;
   const ant = prog.anteriores(5, base);
   if (minhaVez) {
@@ -137,7 +139,7 @@ function renderizarListas() {
       li.querySelector(".hora").textContent = formatarTempo(ref.duracao);
       return li;
     });
-    el.proximas.replaceChildren(...resto, Object.assign(document.createElement("li"), { className: "vazio", textContent: "Quando a playlist acabar, a rádio volta ao vivo." }));
+    el.proximas.replaceChildren(...resto, Object.assign(document.createElement("li"), { className: "vazio", textContent: `Quando a ${minhaVez.avulsa ? "música" : "playlist"} acabar, a rádio volta ao vivo.` }));
     return renderizarAnteriores(ant);
   }
   const prox = prog.proximas(4, base);
@@ -305,6 +307,7 @@ audio.addEventListener("playing", () => { if (minhaVez) minhaVez.falhas = 0; });
 const musicaPorId = (id) => prog.musicas.find((m) => m.id === id);
 
 function restoDaPlaylist() {
+  if (minhaVez.avulsa) return [];
   const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
   return ids.slice(i >= 0 ? i + 1 : minhaVez.indice).map(musicaPorId).filter(Boolean);
 }
@@ -314,6 +317,15 @@ function tocarPlaylist(id) {
   if (!ref) return;
   if (!minhaVez) ouvidas = 0;
   minhaVez = { id, indice: Math.max(0, playlist.ids().indexOf(id)), falhas: minhaVez?.falhas || 0 };
+  prepararAnalisador();
+  tocarArquivoDaPlaylist(ref);
+}
+
+/* uma música só, pelo card do artista em destaque: não mexe na playlist e depois volta ao vivo */
+function tocarAvulsa(id) {
+  const ref = musicaPorId(id);
+  if (!ref) return;
+  minhaVez = { id, avulsa: true, falhas: 0 };
   prepararAnalisador();
   tocarArquivoDaPlaylist(ref);
 }
@@ -339,6 +351,10 @@ function vinhetaDaVez() {
 }
 
 function avancarPlaylist(passo, terminou = false) {
+  if (minhaVez.avulsa) {
+    if (passo < 0) { audio.currentTime = 0; return; }
+    return voltarAoVivo("Voltamos ao vivo.", true);
+  }
   const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
   if (minhaVez.vinheta) {
     if (passo < 0 && i >= 0) return tocarPlaylist(minhaVez.id); // volta para a música de antes da vinheta
@@ -381,19 +397,21 @@ function estadoDaPlaylist() {
   const ativa = Boolean(minhaVez);
   $("controlesPlaylist").hidden = !ativa;
   document.body.classList.toggle("na-playlist", ativa);
-  playlist.marcar(minhaVez && !minhaVez.vinheta ? minhaVez.id : null, tocando);
+  $("plAnterior").hidden = $("plProxima").hidden = Boolean(minhaVez?.avulsa);
+  destaque?.atualizar();
+  playlist.marcar(minhaVez && !minhaVez.vinheta && !minhaVez.avulsa ? minhaVez.id : null, tocando);
   if (!ativa) {
     if (transmissaoAtiva) { el.indicador.dataset.status = "ativo"; el.statusTransmissao.textContent = "Ao vivo"; }
     return;
   }
-  const ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
+  const { avulsa } = minhaVez, ids = playlist.ids(), i = ids.indexOf(minhaVez.id);
   if (i >= 0) minhaVez.indice = i;
   const texto = tocando ? "Pausar" : "Continuar";
   el.playTxt.textContent = texto;
   el.play.setAttribute("aria-label", texto);
-  el.selo.textContent = minhaVez.vinheta ? "Vinheta · sua playlist já continua" : i >= 0 ? `Sua playlist · ${i + 1} de ${ids.length}` : "Sua playlist";
+  el.selo.textContent = avulsa ? "Artista em destaque" : minhaVez.vinheta ? "Vinheta · sua playlist já continua" : i >= 0 ? `Sua playlist · ${i + 1} de ${ids.length}` : "Sua playlist";
   el.indicador.dataset.status = "playlist";
-  el.statusTransmissao.textContent = "Sua playlist";
+  el.statusTransmissao.textContent = avulsa ? "Em destaque" : "Sua playlist";
   document.title = `${tocando ? "▶ " : ""}${el.titulo.textContent} · ${prog.config.nome || "Rádio Prompt"}`;
   renderizarListas();
 }
@@ -411,7 +429,7 @@ function mostrarDaPlaylist() {
   el.prompt.textContent = vinheta ? prog.config.slogan || "Você está ouvindo a Rádio Prompt." : ref.prompt || "Prompt não informado para esta faixa.";
   mostrarCurtir(vinheta ? null : ref);
   mostrarCapa(ref, vinheta ? "house" : ref.genero);
-  atualizarMediaSession({ item, bloco: { nome: "Sua playlist" } });
+  atualizarMediaSession({ item, bloco: { nome: minhaVez.avulsa ? "Artista em destaque" : "Sua playlist" } });
   estadoDaPlaylist();
 }
 
@@ -571,6 +589,7 @@ function aplicarDados(d) {
   rodape(prog.config);
   chaveTela = null;
   playlist?.atualizar();
+  destaque?.atualizar();
 }
 
 async function recarregar() {
@@ -605,9 +624,20 @@ async function iniciar() {
   playlist = configurarPlaylist({
     musicas: () => prog.musicas,
     miniCapa,
-    tocar: (id) => (minhaVez?.id === id && !minhaVez.vinheta && !tocando ? continuarPlaylist() : tocarPlaylist(id)),
-    mudou: () => { if (minhaVez) estadoDaPlaylist(); },
+    tocar: (id) => (minhaVez?.id === id && !minhaVez.vinheta && !minhaVez.avulsa && !tocando ? continuarPlaylist() : tocarPlaylist(id)),
+    mudou: () => { if (minhaVez) estadoDaPlaylist(); else destaque?.atualizar(); },
   });
+  configurarDestaque({
+    prog,
+    naPlaylist: (id) => playlist.ids().includes(id),
+    incluir: (id) => { playlist.incluir(id); aviso("Música na sua playlist."); },
+    tocando: (id) => Boolean(tocando && minhaVez?.avulsa && minhaVez.id === id),
+    alternar: (id) => {
+      if (!(minhaVez?.avulsa && minhaVez.id === id)) tocarAvulsa(id);
+      else if (tocando) pausar();
+      else continuarPlaylist();
+    },
+  }).then((d) => { destaque = d; });
   $("botaoCurtir").addEventListener("click", () => {
     if (naTela) aviso(favoritas.alternar(naTela.id) ? "Música nas suas favoritas." : "Música fora das favoritas.");
   });

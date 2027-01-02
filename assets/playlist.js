@@ -189,6 +189,7 @@ export function configurarPlaylist({ musicas, miniCapa, tocar, mudou }) {
   desenhar();
   return {
     ids: validos,
+    incluir(id) { if (!ids.includes(id)) alterar([...ids, id], `${porId().get(id)?.titulo || "Música"} entrou na sua playlist.`); },
     atualizar: desenhar,
     marcar(id, noAr) { if (id === atual && noAr === tocando) return; atual = id; tocando = noAr; desenharMinha(); },
   };

@@ -12,6 +12,7 @@ a mesma faixa ao mesmo tempo, como numa rádio de verdade.
 - `index.html`: o player público (ao vivo, prompt da música no ar, a seguir, grade do dia)
 - `admin.html`: o Estúdio, onde você cadastra músicas, vinhetas, grade e publica
 - `data/`: musicas.json, vinhetas.json, grade.json (blocos), roteiros.json (sequência de cada hora), config.json
+- `data/destaques.json`: artista em destaque na página inicial, com data de início e fim (pode ter vários na fila)
 - `audio/`: os arquivos MP3
 - `assets/motor.js`: o motor de programação (usado pelo player e pelo Estúdio)
 
